@@ -23,6 +23,7 @@ export default function robots(): MetadataRoute.Robots {
         "/what-can-i-make",
         "/share",
         "/invite",
+        "/ics",
       ],
     },
     sitemap: `${site}/sitemap.xml`,

@@ -44,6 +44,9 @@ const authMiddleware = auth((req) => {
     publicPaths.includes(pathname) ||
     pathname.startsWith("/share/") ||
     pathname.startsWith("/invite/") ||
+    // Calendar feeds: the token in the URL is the credential (calendar
+    // clients can't sign in), checked by the route itself.
+    pathname.startsWith("/ics/") ||
     pathname === "/blog" ||
     pathname.startsWith("/blog/") ||
     pathname.startsWith("/api/images") ||

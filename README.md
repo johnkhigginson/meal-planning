@@ -16,7 +16,9 @@ or a document. Share a single recipe with a tokenized link.
 receipt photo to add items in bulk.
 
 **Meal plans.** Build a plan across dates, either from a recipe or as a
-free-text meal with no recipe attached.
+free-text meal with no recipe attached. Each household can turn on a
+subscribable calendar feed (`/ics/{token}.ics`) for wall displays and calendar
+apps, managed by household owners in Settings.
 
 **Grocery lists.** Generate a list from a meal plan, subtracting what the pantry
 already covers. Unit conversion is applied when comparing.
@@ -174,7 +176,7 @@ scripts/          Server setup and offline verification helpers
 ```
 
 Public routes that bypass auth are allowlisted in `src/middleware.ts`: the
-landing page, login, register, `/blog`, `/share/`, `/invite/`, and the API routes
+landing page, login, register, `/blog`, `/share/`, `/invite/`, `/ics/`, and the API routes
 those depend on. Those API routes authorize themselves, with public reads, and
 writes that check the session and return 401 on their own.
 
@@ -242,6 +244,11 @@ the server, changing one in `.env` requires a redeploy to take effect.
 - Impersonation uses short-lived HMAC-signed tokens carrying a random `jti` that
   is consumed on redemption, so a captured token cannot be replayed within its
   TTL. Only the admin-gated endpoint mints them.
+- The calendar feed token is the only credential for `/ics/{token}.ics`
+  (calendar clients can't sign in). Only its sha256 is stored, on Household,
+  so the URL is shown once when issued; regenerating or disabling clears the
+  old hash. Don't log full request URLs for `/ics/`. Checks:
+  `npx tsx scripts/verify-ics.ts`.
 - Outbound URL fetching (recipe scraping, blog import) goes through
   `src/lib/ssrf.ts`.
 - See `AGENTS.md` before contributing. This project tracks a Next.js version

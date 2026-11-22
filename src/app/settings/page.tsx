@@ -18,6 +18,7 @@ import { useSession, signOut } from "next-auth/react";
 import SettingsSkeleton from "./loading";
 import { OPTIONAL_NAV_ITEMS, parseHiddenNav } from "@/lib/nav";
 import { FooterLinks } from "@/components/shared/FooterLinks";
+import { CalendarFeedCard } from "@/components/settings/CalendarFeedCard";
 
 const ALL_MEAL_SLOTS = [
   { value: "BREAKFAST", label: "Breakfast" },
@@ -54,6 +55,7 @@ interface UserSettings {
   household: {
     id: number;
     name: string;
+    timeZone: string;
     members: HouseholdMember[];
   };
 }
@@ -65,6 +67,7 @@ export default function SettingsPage() {
   const [enabledSlots, setEnabledSlots] = useState<string[]>([]);
   const [hiddenNav, setHiddenNav] = useState<Set<string>>(new Set());
   const [householdName, setHouseholdName] = useState("");
+  const [householdTimeZone, setHouseholdTimeZone] = useState("");
   const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -101,6 +104,7 @@ export default function SettingsPage() {
         setSettings(data);
         setName(data.name);
         setHouseholdName(data.household?.name || "");
+        setHouseholdTimeZone(data.household?.timeZone || "");
         setEnabledSlots(data.enabledMealSlots.split(",").filter(Boolean));
         setHiddenNav(parseHiddenNav(data.hiddenNavItems));
         setBio(data.bio ?? "");
@@ -155,7 +159,7 @@ export default function SettingsPage() {
     const res = await fetch("/api/user/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, enabledMealSlots: enabledSlots.join(","), householdName, hiddenNavItems, bio, avatarUrl }),
+      body: JSON.stringify({ name, enabledMealSlots: enabledSlots.join(","), householdName, householdTimeZone, hiddenNavItems, bio, avatarUrl }),
     });
     if (res.ok) {
       setSaved(true);
@@ -247,6 +251,9 @@ export default function SettingsPage() {
   const isLastMember = settings.household.members.length <= 1;
   const hasPassword = settings.hasPassword;
   const providerLabel = (p: string) => (p === "google" ? "Google" : p === "apple" ? "Apple" : p);
+  // Every IANA zone the browser knows, plus the stored one in case it's an
+  // alias the list leaves out.
+  const timeZones = Array.from(new Set([...Intl.supportedValuesOf("timeZone"), householdTimeZone].filter(Boolean))).sort();
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
@@ -383,6 +390,24 @@ export default function SettingsPage() {
             </div>
           )}
           <div className="space-y-2">
+            <Label htmlFor="householdTimeZone">Time zone</Label>
+            {isOwner ? (
+              <select
+                id="householdTimeZone"
+                value={householdTimeZone}
+                onChange={(e) => { setHouseholdTimeZone(e.target.value); setSaved(false); }}
+                className="h-10 w-full min-w-0 rounded-xl border border-input bg-card px-3 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+              >
+                {timeZones.map((tz) => (
+                  <option key={tz} value={tz}>{tz.replace(/_/g, " ")}</option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-sm">{settings.household.timeZone.replace(/_/g, " ")}</p>
+            )}
+            <p className="text-xs text-muted-foreground">Used by the calendar feed.</p>
+          </div>
+          <div className="space-y-2">
             <Label className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">Members</Label>
             {settings.household.members.map((member) => (
               <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background/60 p-3">
@@ -456,6 +481,8 @@ export default function SettingsPage() {
         </Button>
         {saved && <span role="status" className="text-sm font-semibold text-leaf-ink">Settings saved</span>}
       </div>
+
+      <CalendarFeedCard isOwner={isOwner} />
 
       {/* Password */}
       <Card>

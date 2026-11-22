@@ -12,7 +12,15 @@ datasource db {
 model Household {
   id        Int      @id @default(autoincrement())
   name      String   @db.NVarChar(200)
+  timeZone  String   @default("America/Boise") @db.NVarChar(64) // IANA zone; sets "today" for the calendar feed and its X-WR-TIMEZONE
   createdAt DateTime @default(now())
+
+  // Subscribable meal plan calendar (/ics/{token}.ics). Only the sha256 of the
+  // token is stored, as with AuthToken, so the URL is shown once when issued.
+  // Null = feed disabled. Not @unique: SQL Server unique constraints allow a
+  // single NULL, and a 256-bit token can't collide.
+  calendarFeedTokenHash String?   @db.NVarChar(64)
+  calendarFeedCreatedAt DateTime?
 
   members        User[]
   recipes        Recipe[]
@@ -23,6 +31,8 @@ model Household {
   invites        HouseholdInvite[]
   recipeBooks    RecipeBook[]
   tags           Tag[]
+
+  @@index([calendarFeedTokenHash])
 }
 
 model User {
@@ -328,6 +338,8 @@ model MealPlanEntry {
   date       DateTime @db.Date
   mealSlot   String   @db.NVarChar(20)
   servings   Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt // LAST-MODIFIED in the calendar feed
 
   mealPlan MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
   recipe   Recipe?  @relation(fields: [recipeId], references: [id], onDelete: NoAction, onUpdate: NoAction)

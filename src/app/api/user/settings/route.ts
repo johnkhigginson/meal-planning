@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
+import { isValidTimeZone } from "@/lib/calendar-feed";
 
 export async function GET() {
   const { userId } = await requireUser();
@@ -24,6 +25,7 @@ export async function GET() {
         select: {
           id: true,
           name: true,
+          timeZone: true,
           members: { select: { id: true, name: true, email: true, role: true } },
         },
       },
@@ -52,13 +54,17 @@ export async function PUT(request: NextRequest) {
     select: { id: true, name: true, email: true, enabledMealSlots: true, hiddenNavItems: true, bio: true, avatarUrl: true, role: true },
   });
 
-  // Update household name if provided (owners only)
-  if (body.householdName) {
+  // Update household name and time zone if provided (owners only). An
+  // unrecognized time zone is ignored rather than stored.
+  const householdData: { name?: string; timeZone?: string } = {};
+  if (body.householdName) householdData.name = body.householdName;
+  if (isValidTimeZone(body.householdTimeZone)) householdData.timeZone = body.householdTimeZone;
+  if (Object.keys(householdData).length > 0) {
     const currentUser = await prisma.user.findUnique({ where: { id: userId } });
     if (currentUser?.role === "OWNER") {
       await prisma.household.update({
         where: { id: householdId },
-        data: { name: body.householdName },
+        data: householdData,
       });
     }
   }

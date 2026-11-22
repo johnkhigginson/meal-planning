@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
       // are served from /api/images and should be indexable.
       {
         source:
-          "/:section(admin|books|grocery-list|meal-plan|pantry|recipes|settings|stores|what-can-i-make|share|invite)/:path*",
+          "/:section(admin|books|grocery-list|meal-plan|pantry|recipes|settings|stores|what-can-i-make|share|invite|ics)/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       // The service worker must never come from the HTTP cache, or a fix to its
