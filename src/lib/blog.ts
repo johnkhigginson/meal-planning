@@ -70,7 +70,7 @@ export async function getPublishedRecipe(bookSlug: string, identifier: string) {
   // The recipe must belong to a published book reachable at `bookSlug`.
   const book = await prisma.recipeBook.findFirst({
     where: { isPublished: true, slug: bookSlug },
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, isPublished: true },
   });
   if (!book) return null;
 

@@ -72,6 +72,9 @@ export interface SeoRecipe {
 export interface SeoBook {
   name: string;
   slug: string | null;
+  // Structured data is only emitted for a published book. getPublishedRecipe
+  // already filters on this; buildPublicRecipeStructuredData checks it again.
+  isPublished?: boolean;
 }
 
 export function bookUrl(book: SeoBook): string {
@@ -142,6 +145,33 @@ export function recipeCategory(tags: string[]): string | undefined {
   return tags.find((tag) => RECIPE_CATEGORIES.has(tag.trim().toLowerCase()));
 }
 
+// Tags that name a cuisine, which schema.org calls recipeCuisine. Recipes have
+// no cuisine field, so a tag is the only source.
+const RECIPE_CUISINES = new Set([
+  "american", "asian", "brazilian", "cajun", "caribbean", "chinese", "cuban", "french", "german", "greek",
+  "hawaiian", "indian", "irish", "italian", "japanese", "korean", "lebanese", "mediterranean", "mexican",
+  "middle eastern", "moroccan", "peruvian", "polish", "southern", "southwestern", "spanish", "tex-mex",
+  "thai", "turkish", "vietnamese",
+]);
+
+export function recipeCuisine(tags: string[]): string | undefined {
+  return tags.find((tag) => RECIPE_CUISINES.has(tag.trim().toLowerCase()));
+}
+
+// Drops undefined, null, empty strings and empty arrays, so the output only
+// holds real values.
+function compact(data: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(data).filter(
+      ([, value]) =>
+        value !== undefined &&
+        value !== null &&
+        !(typeof value === "string" && value.trim() === "") &&
+        !(Array.isArray(value) && value.length === 0)
+    )
+  );
+}
+
 // Schema.org Recipe for Google rich results. Null when there is neither an
 // ingredient nor a step, since that is not a usable recipe.
 export function buildRecipeJsonLd(recipe: SeoRecipe, book: SeoBook): Record<string, unknown> | null {
@@ -150,7 +180,7 @@ export function buildRecipeJsonLd(recipe: SeoRecipe, book: SeoBook): Record<stri
   if (ingredients.length === 0 && instructions.length === 0) return null;
 
   const author = recipeAuthorName(recipe);
-  const tags = recipe.tags.map((t) => decodeEntities(t.tag.name));
+  const tags = recipe.tags.map((t) => decodeEntities(t.tag.name).trim()).filter(Boolean);
   const totalMinutes = (recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0);
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -170,10 +200,21 @@ export function buildRecipeJsonLd(recipe: SeoRecipe, book: SeoBook): Record<stri
     recipeIngredient: ingredients.length ? ingredients : undefined,
     recipeInstructions: instructions.length ? instructions : undefined,
     recipeCategory: recipeCategory(tags),
+    recipeCuisine: recipeCuisine(tags),
     keywords: tags.length ? tags.join(", ") : undefined,
+    // No nutrition: recipes don't store any, and an estimate would be made up.
   };
-  // Drop unset fields so the output only holds real values.
-  return Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+  return compact(data);
+}
+
+// The JSON-LD for a public recipe page: the Recipe (when there is something
+// to cook) and its breadcrumbs. Null unless the book is published, so a
+// private recipe never gets structured data even if a caller slips.
+export function buildPublicRecipeStructuredData(recipe: SeoRecipe, book: SeoBook): Record<string, unknown>[] | null {
+  if (book.isPublished !== true) return null;
+  const recipeLd = buildRecipeJsonLd(recipe, book);
+  const breadcrumbLd = buildRecipeBreadcrumbJsonLd(recipe, book);
+  return recipeLd ? [recipeLd, breadcrumbLd] : [breadcrumbLd];
 }
 
 // Title, description, canonical URL and share tags for a public recipe page.
@@ -221,8 +262,14 @@ export function buildRecipeBreadcrumbJsonLd(recipe: SeoRecipe, book: SeoBook): R
   };
 }
 
-// JSON for a <script type="application/ld+json">, with "<" escaped so recipe
-// text can't close the script tag.
+// JSON for a <script type="application/ld+json">. "<", ">" and "&" are
+// escaped so recipe text can't close the script tag or open a comment, and
+// U+2028/U+2029 so the JSON is also safe as a JavaScript string.
 export function jsonLdString(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }

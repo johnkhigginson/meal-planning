@@ -2,7 +2,10 @@
 // Recipe and BreadcrumbList JSON-LD. No DB or network needed.
 // Run: npx tsx scripts/verify-seo.ts
 
+import { readdirSync, readFileSync, statSync } from "fs";
+import { join } from "path";
 import {
+  buildPublicRecipeStructuredData,
   buildRecipeBreadcrumbJsonLd,
   buildRecipeJsonLd,
   isoDuration,
@@ -10,6 +13,7 @@ import {
   metaDescription,
   pageTitle,
   recipeCategory,
+  recipeCuisine,
   recipeIngredientLines,
   recipeInstructionsLd,
   recipeMetadata,
@@ -35,6 +39,7 @@ const isAbsolute = (url: unknown) => typeof url === "string" && /^https?:\/\/[^/
 const ISO_DURATION = /^PT(\d+H)?(\d+M)?$/;
 
 const book: SeoBook = { name: "Kimball Family Favorites", slug: "kimball-family-favorites" };
+const publishedBook: SeoBook = { ...book, isPublished: true };
 
 const recipe: SeoRecipe = {
   id: 42,
@@ -113,6 +118,8 @@ eq("empty instructions, no steps", recipeInstructionsLd(""), []);
 console.log("Categories:");
 eq("a course tag is the category", recipeCategory(["Chicken", "Dinner"]), "Dinner");
 eq("no course tag, no category", recipeCategory(["Chicken", "Quick"]), undefined);
+eq("a cuisine tag is the cuisine", recipeCuisine(["Chicken", "Mexican"]), "Mexican");
+eq("no cuisine tag, no cuisine", recipeCuisine(["Chicken", "Dinner"]), undefined);
 
 console.log("Recipe JSON-LD:");
 const ld = buildRecipeJsonLd(recipe, book)!;
@@ -162,9 +169,114 @@ check("absolute item URLs", items.every((i) => i["@type"] === "ListItem" && isAb
 eq("last item is the recipe", items[2].item, url);
 
 console.log("Script safety:");
-const unsafe = jsonLdString({ name: "</script><script>alert(1)</script>" });
-check("no raw < in the output", !unsafe.includes("<"), unsafe);
-eq("still parses back", JSON.parse(unsafe).name, "</script><script>alert(1)</script>");
+const hostileText = "</script><script>alert(1)</script> <!-- & \u2028\u2029 -->";
+const unsafe = jsonLdString({ name: hostileText });
+check("no raw <, > or & in the output", !/[<>&]/.test(unsafe), unsafe);
+check("no raw line or paragraph separators", !/[\u2028\u2029]/.test(unsafe), unsafe);
+eq("still parses back", JSON.parse(unsafe).name, hostileText);
+const hostileLd = jsonLdString(buildPublicRecipeStructuredData({ ...recipe, name: hostileText, description: hostileText }, publishedBook));
+check("recipe text can't close the script tag", !/<\/script/i.test(hostileLd) && !hostileLd.includes("<!--"), hostileLd);
+
+console.log("Public recipe structured data, full recipe (snapshot):");
+const fullLd = buildPublicRecipeStructuredData(
+  { ...recipe, tags: [...recipe.tags, { tag: { name: "Mexican" } }, { tag: { name: "  " } }] },
+  publishedBook
+);
+eq("full recipe", fullLd, [
+  {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: "White Chicken Enchiladas",
+    description: "Creamy, cheesy chicken enchiladas with a green chile sour cream sauce.",
+    image: [`${site}/api/images/7`],
+    url,
+    author: { "@type": "Person", name: "Grandma Jean" },
+    datePublished: "2024-03-05T12:00:00.000Z",
+    recipeYield: "8 servings",
+    prepTime: "PT20M",
+    cookTime: "PT1H10M",
+    totalTime: "PT1H30M",
+    recipeIngredient: [
+      "1 1/2 lb chicken breast (cooked and shredded)",
+      "2 cups shredded Monterey Jack cheese",
+      "1 can diced green chiles (optional)",
+      "Salt, to taste",
+    ],
+    recipeInstructions: [
+      {
+        "@type": "HowToSection",
+        name: "Filling",
+        itemListElement: [
+          { "@type": "HowToStep", text: "Preheat the oven to 350°F." },
+          { "@type": "HowToStep", text: "Mix the chicken, half the cheese and the chiles." },
+        ],
+      },
+      {
+        "@type": "HowToSection",
+        name: "Sauce",
+        itemListElement: [
+          { "@type": "HowToStep", text: "Melt the butter and whisk in the flour." },
+          { "@type": "HowToStep", text: "Stir in the broth, then the sour cream." },
+        ],
+      },
+    ],
+    recipeCategory: "Dinner",
+    recipeCuisine: "Mexican",
+    keywords: "Chicken, Dinner, Mexican",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "My Lemon Kitchen", item: `${site}/` },
+      { "@type": "ListItem", position: 2, name: "Kimball Family Favorites", item: `${site}/blog/kimball-family-favorites` },
+      { "@type": "ListItem", position: 3, name: "White Chicken Enchiladas", item: url },
+    ],
+  },
+]);
+
+console.log("Public recipe structured data, minimal recipe:");
+// Every value anywhere in the tree, so a nested null or "" is caught too.
+const leaves = (v: unknown): unknown[] =>
+  Array.isArray(v) ? (v.length ? v.flatMap(leaves) : [v]) : v && typeof v === "object" ? Object.values(v).flatMap(leaves) : [v];
+const minimal: SeoRecipe = {
+  id: 9,
+  name: "Toast",
+  slug: "toast",
+  description: null,
+  instructions: "",
+  imageUrl: null,
+  servings: 0,
+  prepTimeMinutes: null,
+  cookTimeMinutes: null,
+  publishedAt: null,
+  authorName: null,
+  author: null,
+  ingredients: [{ quantity: 1, notes: null, unit: { abbreviation: "slice" }, ingredient: { name: "bread" } }],
+  tags: [],
+};
+const minimalLd = buildPublicRecipeStructuredData(minimal, publishedBook)![0];
+eq("only fields with data", Object.keys(minimalLd).sort(), ["@context", "@type", "author", "description", "image", "name", "recipeIngredient", "url"].sort());
+check("no null, empty string or empty array anywhere", leaves(minimalLd).every((v) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0)), minimalLd);
+eq("ingredient", minimalLd.recipeIngredient, ["1 slice bread"]);
+
+console.log("Private recipes:");
+eq("unpublished book, no structured data", buildPublicRecipeStructuredData(recipe, { ...book, isPublished: false }), null);
+eq("publish state unknown, no structured data", buildPublicRecipeStructuredData(recipe, book), null);
+// The signed-in recipe page and share links render private recipes. Only the
+// public blog recipe page may emit JSON-LD, and only through the gated builder.
+const pagesWithLd: string[] = [];
+const walk = (dir: string) => {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) walk(path);
+    else if (/\.(tsx?|jsx?)$/.test(name) && readFileSync(path, "utf8").includes("application/ld+json")) pagesWithLd.push(path.replace(/\\/g, "/"));
+  }
+};
+walk(join(__dirname, "../src/app"));
+eq("only the public blog recipe page emits JSON-LD", pagesWithLd.map((p) => p.slice(p.indexOf("src/app"))), ["src/app/blog/[slug]/[recipeSlug]/page.tsx"]);
+const blogPage = readFileSync(join(__dirname, "../src/app/blog/[slug]/[recipeSlug]/page.tsx"), "utf8");
+check("and it goes through the published-only builder", blogPage.includes("buildPublicRecipeStructuredData(") && !blogPage.includes("buildRecipeJsonLd("));
 
 console.log("Page metadata:");
 const meta = recipeMetadata(recipe, book);

@@ -13,7 +13,7 @@ import { ArrowLeft, Clock, Users, Globe } from "lucide-react";
 import { getPublishedRecipe, formatBlogDate } from "@/lib/blog";
 import { getCurrentUser } from "@/lib/auth";
 import { sanitizeBlogHtml } from "@/lib/sanitize";
-import { buildRecipeBreadcrumbJsonLd, buildRecipeJsonLd, jsonLdString, recipeMetadata } from "@/lib/seo";
+import { buildPublicRecipeStructuredData, jsonLdString, recipeMetadata } from "@/lib/seo";
 import { decodeEntities } from "@/lib/text-clean";
 
 export const dynamic = "force-dynamic";
@@ -41,8 +41,8 @@ export default async function BlogRecipePage({ params }: PageProps) {
   const user = await getCurrentUser();
   const canModerate = !!user && (user.isAdmin || user.householdId === recipe.householdId);
 
-  const recipeLd = buildRecipeJsonLd(recipe, book);
-  const breadcrumbLd = buildRecipeBreadcrumbJsonLd(recipe, book);
+  // Built from the same record the page renders, so it can't drift from it.
+  const structuredData = buildPublicRecipeStructuredData(recipe, book);
 
   return (
     <BlogShell
@@ -51,10 +51,9 @@ export default async function BlogRecipePage({ params }: PageProps) {
       aboutHref={`/blog/${book.slug}/about`}
       headerAction={book.slug ? <FollowButton bookId={book.id} slug={book.slug} /> : undefined}
     >
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdString(recipeLd ? [recipeLd, breadcrumbLd] : breadcrumbLd) }}
-      />
+      {structuredData && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(structuredData) }} />
+      )}
       <Link
         href={`/blog/${book.slug}`}
         className="mb-4 inline-flex items-center gap-1 rounded text-sm font-bold text-muted-foreground transition-colors duration-200 ease-out hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring print:hidden"
