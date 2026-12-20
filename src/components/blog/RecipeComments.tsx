@@ -106,7 +106,7 @@ export function RecipeComments({ recipeId, canModerate }: { recipeId: number; ca
 
       {loggedIn ? (
         <form onSubmit={submit} className="mt-6 space-y-3">
-          <h3 className="text-base font-bold">Leave a comment</h3>
+          <h3 className="text-base">Leave a comment</h3>
           <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}

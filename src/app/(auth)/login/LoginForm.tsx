@@ -206,6 +206,9 @@ export default function LoginForm({ oauthProviders }: { oauthProviders: OAuthPro
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Sign in
             </Button>
+            {turnstileEnabled && !token && !loading && (
+              <p className="text-center text-sm text-muted-foreground">Checking your browser…</p>
+            )}
             <p className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}
               <Link

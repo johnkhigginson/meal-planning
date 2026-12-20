@@ -114,7 +114,7 @@ export function ScalableIngredients({
         {groupBySection(ingredients).map((group, g) => (
           <div key={g}>
             {group.name && (
-              <h3 className="mb-1 text-sm font-bold tracking-tight">{group.name}</h3>
+              <h3 className="mb-1 text-base tracking-tight">{group.name}</h3>
             )}
             <ul>
               {group.items.map((ri, i) => {
@@ -138,7 +138,7 @@ export function ScalableIngredients({
                       </span>
                     )}
                     <span className="min-w-0">
-                      <span className="font-extrabold">{shown.amount}</span>{" "}
+                      <span className="font-bold">{shown.amount}</span>{" "}
                       <span>{shown.name}</span>
                       {note && <span className="text-sm text-muted-foreground"> ({note})</span>}
                       {ri.optional && <OptionalBadge className="print:hidden" />}

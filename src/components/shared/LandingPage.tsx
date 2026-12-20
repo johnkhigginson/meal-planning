@@ -4,14 +4,12 @@ import { LemonLogo } from "./LemonLogo";
 import { FooterLinks } from "./FooterLinks";
 import { LemonSlice } from "@/components/landing/LemonSlice";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button-variants";
 
-// Pill links. Kept local because buttonVariants lives in a client module and
-// can't be called from this server component.
-const pill =
-  "inline-flex items-center justify-center rounded-full font-bold transition-[transform,background-color,box-shadow] duration-200 ease-out hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring";
-const pillSolid =
-  "bg-brand text-brand-foreground hover:bg-brand/85 hover:shadow-[0_6px_18px_-8px_rgb(122_92_0/0.55)]";
-const pillOutline = "border-[1.5px] border-foreground hover:bg-muted";
+const cta = "transition-[transform,background-color,box-shadow] duration-200 ease-out hover:-translate-y-px";
+const solid = (extra?: string) => cn(buttonVariants({ size: "lg" }), cta, "font-extrabold", extra);
+const outline = (extra?: string) =>
+  cn(buttonVariants({ variant: "outline", size: "lg" }), cta, "border-[1.5px] border-foreground bg-transparent", extra);
 
 const features = [
   {
@@ -52,17 +50,17 @@ export function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {/* Header */}
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <Link href="/" className="flex items-center gap-3">
           <LemonLogo className="h-8 w-8" />
-          <span className="font-heading text-xl tracking-tight">My Lemon Kitchen</span>
+          <span className="sr-only font-heading text-xl tracking-tight sm:not-sr-only">My Lemon Kitchen</span>
         </Link>
         <nav aria-label="Account" className="flex items-center gap-2">
-          <Link href="/login" className={cn(pill, "min-h-11 px-4 text-[15px] hover:bg-muted")}>
+          <Link href="/login" className={buttonVariants({ variant: "ghost", size: "lg" })}>
             Sign in
           </Link>
-          <Link href="/register" className={cn(pill, pillSolid, "min-h-11 px-5 text-[15px]")}>
-            Get started
+          <Link href="/register" className={solid("h-10 px-4 text-sm sm:h-11 sm:px-5 sm:text-[0.95rem]")}>
+            Create your kitchen
           </Link>
         </nav>
       </header>
@@ -83,10 +81,10 @@ export function LandingPage() {
             people you cook for.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/register" className={cn(pill, pillSolid, "min-h-14 px-8 text-[17px]")}>
+            <Link href="/register" className={solid("min-h-14 px-8 text-[17px]")}>
               Create your kitchen
             </Link>
-            <Link href="#features" className={cn(pill, pillOutline, "min-h-14 px-7 text-[17px]")}>
+            <Link href="#features" className={outline("min-h-14 px-7 text-[17px]")}>
               See how it works
             </Link>
           </div>
@@ -135,17 +133,17 @@ export function LandingPage() {
 
       {/* Households */}
       <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-        <div className="flex flex-wrap items-center gap-12 rounded-[2rem] bg-[#1f1b14] p-[clamp(2.25rem,6vw,5rem)] text-[#fbf7ee]">
+        <div className="flex flex-wrap items-center gap-12 rounded-[2rem] bg-foreground p-[clamp(2.25rem,6vw,5rem)] text-background">
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
             <h2 className="font-heading text-[clamp(2.1rem,4vw,3.25rem)] leading-[1.06] tracking-[-0.02em]">
               Built for households, not just individuals
             </h2>
-            <p className="text-lg leading-relaxed text-[#d9d1bf]">
+            <p className="text-lg leading-relaxed text-background/80">
               Invite your partner, roommate, or family to share recipes, pantry items, meal plans,
               and grocery lists. Everyone stays in sync.
             </p>
             <div>
-              <Link href="/register" className={cn(pill, pillSolid, "min-h-13 px-7 text-base focus-visible:outline-[#f4cf3a]")}>
+              <Link href="/register" className={solid("min-h-13 px-7 text-base focus-visible:outline-[#f4cf3a]")}>
                 Create your kitchen
               </Link>
             </div>
@@ -156,7 +154,7 @@ export function LandingPage() {
                 key={item}
                 className={cn(
                   "flex items-center gap-4 py-5 text-lg",
-                  i < household.length - 1 && "border-b border-[#fbf7ee]/15"
+                  i < household.length - 1 && "border-b border-background/15"
                 )}
               >
                 <span className="size-2.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
@@ -173,10 +171,10 @@ export function LandingPage() {
           Dinner is easier when the kitchen remembers for you.
         </h2>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/register" className={cn(pill, pillSolid, "min-h-14 px-8 text-[17px]")}>
-            Get started free
+          <Link href="/register" className={solid("min-h-14 px-8 text-[17px]")}>
+            Create your kitchen
           </Link>
-          <Link href="/login" className={cn(pill, pillOutline, "min-h-14 px-7 text-[17px]")}>
+          <Link href="/login" className={outline("min-h-14 px-7 text-[17px]")}>
             Sign in
           </Link>
         </div>

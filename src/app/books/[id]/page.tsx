@@ -8,6 +8,12 @@ import Image from "next/image";
 import { canOptimizeImage } from "@/lib/image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { MoreMenu } from "@/components/shared/MoreMenu";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,7 +22,7 @@ import {
 import { SearchInput } from "@/components/shared/SearchInput";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { trackEvent } from "@/lib/analytics";
-import { ArrowLeft, Plus, Trash2, Share2, Clock, Users, Check, Copy, Loader2, Globe, ExternalLink, UserPlus, UserRound, X, BookOpen, UtensilsCrossed } from "lucide-react";
+import { Plus, Trash2, Share2, Clock, Users, Check, Copy, Loader2, Globe, ExternalLink, UserPlus, UserRound, X, BookOpen, UtensilsCrossed, ChevronDown } from "lucide-react";
 import { recipeAuthorName } from "@/lib/recipe-author";
 import { decodeEntities } from "@/lib/text-clean";
 
@@ -198,90 +204,94 @@ export default function BookDetailPage() {
   }
 
   if (loading) return <PageLoader />;
-  if (!book) return <div className="mx-auto max-w-6xl text-muted-foreground">Book not found</div>;
+  if (!book || (book as { error?: string }).error) {
+    return (
+      <PageContainer>
+        <EmptyState icon={BookOpen} title="Cookbook not found" description="It may have been deleted.">
+          <Link href="/books" className={buttonVariants({ size: "lg" })}>
+            Back to cookbooks
+          </Link>
+        </EmptyState>
+      </PageContainer>
+    );
+  }
 
   const existingIds = new Set(book.entries.map((e) => e.recipe.id));
 
+  const showPublicPanel = (book.isPublished && !!book.slug) || !!shareUrl;
+
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      <div className="space-y-4">
-        <Link
-          href="/books"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full text-sm font-bold text-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Recipe books
-        </Link>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-4xl leading-tight text-balance">{book.name}</h1>
-            {book.description && <p className="max-w-2xl text-muted-foreground">{book.description}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={book.isPublished ? "default" : "outline"}
-              className="h-10"
-              aria-pressed={book.isPublished}
-              onClick={togglePublish}
-              disabled={publishing}
-            >
-              {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />}
-              {book.isPublished ? "Published" : "Publish"}
-            </Button>
-            <Button variant="outline" onClick={shareBook} disabled={sharing}>
-              {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
-              Share
-            </Button>
-            <Link href={`/recipes/new?bookId=${book.id}`} className={cn(buttonVariants({ variant: "outline" }))}>
-              <Plus className="h-4 w-4" />
+    <PageContainer>
+      <PageHeader
+        title={book.name}
+        description={book.description}
+        back={{ href: "/books", label: "Cookbooks" }}
+        actions={
+          <>
+            <Link href={`/recipes/new?bookId=${book.id}`} className={buttonVariants({ variant: "outline", size: "lg" })}>
+              <Plus />
               New recipe
             </Link>
-            <Button onClick={() => { setAddOpen(true); setSearch(""); setAddedIds(new Set()); }}>
-              <Plus className="h-4 w-4" />
+            <Button size="lg" onClick={() => { setAddOpen(true); setSearch(""); setAddedIds(new Set()); }}>
+              <Plus />
               Add recipes
             </Button>
-          </div>
-        </div>
-      </div>
+            <MoreMenu>
+              <DropdownMenuItem onClick={shareBook} disabled={sharing}>
+                {sharing ? <Loader2 className="animate-spin" /> : <Share2 />}
+                Share link
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={togglePublish} disabled={publishing}>
+                {publishing ? <Loader2 className="animate-spin" /> : <Globe />}
+                {book.isPublished ? "Unpublish" : "Publish as blog"}
+              </DropdownMenuItem>
+            </MoreMenu>
+          </>
+        }
+      />
 
-      {/* Public blog link */}
-      {book.isPublished && book.slug && (
-        <div className="flex flex-col gap-3 rounded-2xl border bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Globe className="h-4 w-4 text-primary" />
-            <span className="text-muted-foreground">Live publicly at</span>
-            <code className="rounded-lg bg-muted px-1.5 py-0.5 text-xs">/blog/{book.slug}</code>
-          </div>
-          <a
-            href={`/blog/${book.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: "outline" }), "self-start sm:self-auto")}
-          >
-            <ExternalLink className="h-4 w-4" />
-            View blog
-          </a>
-        </div>
-      )}
-
-      {/* Share URL */}
-      {shareUrl && (
-        <div className="flex items-center gap-2 rounded-2xl border bg-card px-5 py-3">
-          <span className="flex-1 truncate text-sm text-muted-foreground">{shareUrl}</span>
-          <Button variant="outline" onClick={copyShareUrl}>
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
+      {/* One panel for the public blog link and the private share link */}
+      {showPublicPanel && (
+        <section aria-label="Public link" className="space-y-3 rounded-2xl border bg-card px-5 py-4">
+          {book.isPublished && book.slug && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Globe className="h-4 w-4 text-primary" />
+                <span className="font-semibold">Public link</span>
+                <Badge variant="pantry">Published</Badge>
+                <code className="rounded-lg bg-muted px-1.5 py-0.5 text-xs">/blog/{book.slug}</code>
+              </div>
+              <a
+                href={`/blog/${book.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(buttonVariants({ variant: "outline" }), "self-start sm:self-auto")}
+              >
+                <ExternalLink />
+                View blog
+              </a>
+            </div>
+          )}
+          {shareUrl && (
+            <div className="flex items-center gap-2">
+              <span className="flex-1 truncate text-sm text-muted-foreground">{shareUrl}</span>
+              <Button variant="outline" onClick={copyShareUrl}>
+                {copied ? <Check /> : <Copy />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Collaborators (cookbook owner only) */}
       {isOwner && (
-        <section aria-labelledby="collab-heading" className="rounded-2xl border bg-card p-5">
-          <h2 id="collab-heading" className="flex items-center gap-2 font-heading text-xl">
-            <UserPlus className="h-5 w-5 text-primary" /> Collaborators
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        <details className="group rounded-2xl border bg-card p-5">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+            <UserPlus className="h-4 w-4 text-primary" /> Collaborators ({collaborators.length + invites.length})
+            <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
             Invite people from other households to help with this cookbook. They keep their own
             kitchen and can be credited as recipe authors. No account yet? They&apos;ll get an email
             inviting them to sign up and accept.
@@ -290,15 +300,10 @@ export default function BookDetailPage() {
             <ul className="mt-4 space-y-1.5">
               {collaborators.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted py-1 pr-1 pl-3 text-sm">
-                  <span className="min-w-0 truncate"><span className="font-bold">{c.name}</span> <span className="text-muted-foreground">· {c.email}</span></span>
-                  <button
-                    onClick={() => removeCollaborator(c.id)}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 ease-out hover:bg-card hover:text-destructive"
-                    title="Remove"
-                    aria-label={`Remove ${c.name}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  <span className="min-w-0 truncate"><span className="font-semibold">{c.name}</span> <span className="text-muted-foreground">· {c.email}</span></span>
+                  <Button variant="ghost" size="icon-lg" onClick={() => removeCollaborator(c.id)} title="Remove" aria-label={`Remove ${c.name}`}>
+                    <X />
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -308,14 +313,9 @@ export default function BookDetailPage() {
               {invites.map((i) => (
                 <li key={i.email} className="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-dashed border-input py-1 pr-1 pl-3 text-sm">
                   <span className="min-w-0 truncate text-muted-foreground">{i.email} · invited (pending)</span>
-                  <button
-                    onClick={() => removeInvite(i.email)}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 ease-out hover:bg-muted hover:text-destructive"
-                    title="Cancel invite"
-                    aria-label={`Cancel invite for ${i.email}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  <Button variant="ghost" size="icon-lg" onClick={() => removeInvite(i.email)} title="Cancel invite" aria-label={`Cancel invite for ${i.email}`}>
+                    <X />
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -328,40 +328,34 @@ export default function BookDetailPage() {
               value={collabEmail}
               onChange={(e) => { setCollabEmail(e.target.value); setCollabError(""); }}
               onKeyDown={(e) => e.key === "Enter" && addCollaborator()}
-              className="sm:max-w-xs"
+              className="flex-1 sm:max-w-xs"
             />
-            <Button className="self-start" onClick={addCollaborator} disabled={collabBusy || !collabEmail.trim()}>
-              {collabBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+            <Button className="w-full sm:w-auto" onClick={addCollaborator} disabled={collabBusy || !collabEmail.trim()}>
+              {collabBusy ? <Loader2 className="animate-spin" /> : <UserPlus />}
               Add
             </Button>
           </div>
           {collabError && <p role="alert" className="mt-2 text-sm text-destructive">{collabError}</p>}
           {collabNotice && <p role="status" className="mt-2 rounded-xl bg-leaf-soft px-3 py-2 text-sm text-leaf-ink">{collabNotice}</p>}
-        </section>
+        </details>
       )}
 
       {/* Recipe list */}
       {book.entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-input px-6 py-12 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
-            <BookOpen className="h-6 w-6" />
-          </div>
-          <p className="font-heading text-xl">No recipes in this book yet</p>
-          <p className="text-muted-foreground">Click &quot;Add recipes&quot; to get started.</p>
-          <Button size="lg" onClick={() => { setAddOpen(true); setSearch(""); setAddedIds(new Set()); }}>
-            <Plus className="h-4 w-4" />
-            Add recipes
-          </Button>
-        </div>
+        <EmptyState
+          icon={BookOpen}
+          title="No recipes in this cookbook yet"
+          description='Click "Add recipes" to get started.'
+        />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {book.entries.map((entry) => {
             const recipe = entry.recipe;
             const totalTime = (recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0);
             return (
               <Card
                 key={entry.id}
-                className="group gap-0 py-0 hover:-translate-y-0.5 hover:border-input hover:shadow-[0_14px_30px_-18px_rgb(60_45_10/0.45)]"
+                className="card-lift group gap-0 py-0"
               >
                 <Link href={`/recipes/${recipe.id}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-[4/3] w-full overflow-hidden bg-accent">
                   {recipe.imageUrl ? (
@@ -392,8 +386,8 @@ export default function BookDetailPage() {
                         )}
                       </div>
                     </Link>
-                    <Button variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" aria-label={`Remove ${recipe.name} from book`} onClick={() => removeRecipe(recipe.id)}>
-                      <Trash2 className="h-4 w-4" />
+                    <Button variant="ghost" size="icon-lg" className="shrink-0 text-destructive hover:text-destructive" aria-label={`Remove ${recipe.name} from cookbook`} onClick={() => removeRecipe(recipe.id)}>
+                      <Trash2 />
                     </Button>
                   </div>
                 </CardContent>
@@ -406,7 +400,7 @@ export default function BookDetailPage() {
       {/* Add recipe dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Add recipes to book</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Add recipes to cookbook</DialogTitle></DialogHeader>
           <SearchInput value={search} onChange={setSearch} placeholder="Search your recipes..." />
           <div className="max-h-64 space-y-1 overflow-y-auto">
             {searchResults.map((recipe) => {
@@ -414,8 +408,8 @@ export default function BookDetailPage() {
               return (
                 <div key={recipe.id} className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 transition-colors duration-200 ease-out hover:bg-muted">
                   <span className="text-sm font-semibold">{decodeEntities(recipe.name)}</span>
-                  <Button size="sm" variant={alreadyIn ? "secondary" : "default"} disabled={alreadyIn} onClick={() => addRecipe(recipe.id)}>
-                    {alreadyIn ? <><Check className="h-3.5 w-3.5" /> Added</> : <><Plus className="h-3.5 w-3.5" /> Add</>}
+                  <Button variant={alreadyIn ? "secondary" : "outline"} className={alreadyIn ? "bg-leaf-soft text-leaf-ink disabled:opacity-100" : ""} disabled={alreadyIn} onClick={() => addRecipe(recipe.id)}>
+                    {alreadyIn ? <><Check /> Added</> : <><Plus /> Add</>}
                   </Button>
                 </div>
               );
@@ -423,10 +417,10 @@ export default function BookDetailPage() {
             {searchResults.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">No recipes found</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>Done</Button>
+            <Button onClick={() => setAddOpen(false)}>Done</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }

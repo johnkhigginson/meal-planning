@@ -19,12 +19,21 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchInput } from "@/components/shared/SearchInput";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Plus, Trash2, Save, Upload, Loader2, Receipt, Package, ChevronDown, Camera } from "lucide-react";
+import { Plus, Trash2, Save, Upload, Loader2, Receipt, Package, ChevronDown, Camera, Pencil, Image as ImageIcon } from "lucide-react";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { formatAmount } from "@/lib/ingredient-format";
@@ -499,101 +508,69 @@ export default function PantryPage() {
   if (loading) return <PageLoader />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-4xl leading-tight">Pantry</h1>
-        <div className="flex flex-wrap gap-2">
-          {/* Library picker: no capture attribute. */}
-          <input
-            ref={receiptInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleReceiptUpload}
-            className="hidden"
-          />
-          {/* Camera: the only receipt input that sets capture. */}
-          <input
-            ref={receiptCameraRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handleReceiptUpload}
-            className="hidden"
-          />
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => receiptInputRef.current?.click()}
-            disabled={parsingReceipt}
-          >
-            {parsingReceipt ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Receipt className="h-4 w-4 text-primary" />
-            )}
-            {parsingReceipt ? "Scanning..." : "Upload receipt"}
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => receiptCameraRef.current?.click()}
-            disabled={parsingReceipt}
-          >
-            <Camera className="h-4 w-4 text-primary" />
-            Take photo
-          </Button>
-          <Button size="lg" onClick={() => setShowAdd(true)}>
-            <Plus className="h-4 w-4" strokeWidth={2.5} />
-            Add item
-          </Button>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Pantry"
+        description="What's in your kitchen right now."
+        actions={
+          <>
+            {/* Library picker: no capture attribute. */}
+            <input
+              ref={receiptInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleReceiptUpload}
+              className="hidden"
+            />
+            {/* Camera: the only receipt input that sets capture. */}
+            <input
+              ref={receiptCameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleReceiptUpload}
+              className="hidden"
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                disabled={parsingReceipt}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                {parsingReceipt ? <Loader2 className="animate-spin" /> : <Receipt className="text-primary" />}
+                {parsingReceipt ? "Scanning…" : "Scan receipt"}
+                {!parsingReceipt && <ChevronDown />}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem className="py-2" onClick={() => receiptCameraRef.current?.click()}>
+                  <Camera />
+                  Take a photo
+                </DropdownMenuItem>
+                <DropdownMenuItem className="py-2" onClick={() => receiptInputRef.current?.click()}>
+                  <ImageIcon />
+                  Choose a photo
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button size="lg" onClick={() => setShowAdd(true)}>
+              <Plus strokeWidth={2.5} />
+              Add item
+            </Button>
+          </>
+        }
+      />
 
       {receiptError && (
-        <Card className="border-destructive/50 bg-destructive/5" role="alert">
-          <CardContent className="text-sm font-semibold text-destructive">
-            {receiptError}
-          </CardContent>
-        </Card>
+        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {receiptError}
+        </p>
       )}
 
-      {/* What scanning does, before someone hands over a photo. Checked
-          against /api/receipts/parse: the image is read in memory, sent to
-          Gemini, and never written to disk or the database. */}
-      <details className="group rounded-2xl border bg-card px-4 py-3 text-sm">
-        <summary className="flex cursor-pointer list-none items-center gap-2 font-bold [&::-webkit-details-marker]:hidden">
-          <Receipt className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          How receipt scanning works
-          <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="mt-3 space-y-3 text-muted-foreground">
-          <p>
-            Take or pick a photo of a grocery receipt. We read the items on it and add the food
-            ones to your pantry.
-          </p>
-          <div>
-            <p className="font-semibold text-foreground">For a good read</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5">
-              <li>Lay the receipt flat in good light, with no shadow across it.</li>
-              <li>Fit the whole receipt in the frame. Long ones can go in two photos.</li>
-              <li>Hold steady so the text is sharp.</li>
-            </ul>
-          </div>
-          <p>
-            You check the list before anything is saved. Food is ticked for you and other items are
-            skipped, and you can change either. Items already in your pantry take the amount from the
-            receipt. If the store matches one of your stores, prices are saved there too.
-          </p>
-          <p>
-            The photo is sent to Google&apos;s Gemini AI to read it. We don&apos;t keep the image: it is
-            not saved on our servers or in your account. See our{" "}
-            <Link href="/privacy" className="font-bold text-primary underline-offset-4 hover:underline">
-              privacy policy
-            </Link>
-            .
-          </p>
-        </div>
-      </details>
+      <p className="text-sm text-muted-foreground">
+        Receipt photos are read by AI and never stored.{" "}
+        <Link href="/privacy" className="font-semibold text-primary underline-offset-4 hover:underline">
+          Privacy
+        </Link>
+      </p>
 
       {items.length > 0 && (
         <SearchInput
@@ -708,16 +685,16 @@ export default function PantryPage() {
               ) : addStatus ? (
                 <p className="font-semibold text-leaf-ink">{addStatus} Add another, or tap Done.</p>
               ) : (
-                <p className="text-muted-foreground">Press Enter to save. New names are added for you.</p>
+                <p className="text-muted-foreground">Press Enter to add.</p>
               )}
             </div>
-            <div className="flex gap-2">
-              <Button type="submit" size="lg" className="flex-1" disabled={savingAdd}>
-                {savingAdd ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Save
-              </Button>
-              <Button type="button" size="lg" variant="outline" onClick={resetAdd}>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={resetAdd}>
                 Done
+              </Button>
+              <Button type="submit" disabled={savingAdd}>
+                {savingAdd ? <Loader2 className="animate-spin" /> : <Plus />}
+                Add
               </Button>
             </div>
           </div>
@@ -736,12 +713,16 @@ export default function PantryPage() {
             Add your first item
           </Button>
           <Button size="lg" variant="outline" onClick={() => receiptInputRef.current?.click()} disabled={parsingReceipt}>
-            <Receipt className="h-4 w-4 text-primary" />
+            <Receipt className="text-primary" />
             Scan a receipt
           </Button>
         </EmptyState>
       ) : filtered.length === 0 && items.length > 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing in your pantry matches &quot;{search}&quot;.</p>
+        <EmptyState icon={Package} title="No matches" description={`Nothing in your pantry matches "${search}".`}>
+          <Button variant="ghost" onClick={() => setSearch("")}>
+            Clear search
+          </Button>
+        </EmptyState>
       ) : (
         <ul className="space-y-2">
           {filtered.map((item) => (
@@ -750,7 +731,10 @@ export default function PantryPage() {
               className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3"
             >
               <div className="min-w-0 flex-1">
-                <div className="font-bold">{item.ingredient.name}</div>
+                <div className="flex flex-wrap items-center gap-2 font-semibold">
+                  {item.ingredient.name}
+                  {item.ingredient.category && <Badge variant="secondary">{item.ingredient.category}</Badge>}
+                </div>
                 <div className="mt-0.5 text-sm text-muted-foreground">
                   {editingId === item.id ? (
                     <span className="inline-flex items-center gap-1">
@@ -770,9 +754,9 @@ export default function PantryPage() {
                       />
                       {item.unit.abbreviation}
                       <Button
-                        size="icon"
+                        size="icon-lg"
                         variant="ghost"
-                        className="size-8 text-primary"
+                        className="text-primary"
                         onClick={() => saveEdit(item)}
                         aria-label="Save quantity"
                       >
@@ -780,25 +764,26 @@ export default function PantryPage() {
                       </Button>
                     </span>
                   ) : (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
                         setEditingId(item.id);
                         setEditQty(item.quantity);
                       }}
-                      className="rounded-md font-bold text-foreground tabular-nums underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      aria-label={`Edit quantity of ${item.ingredient.name}`}
+                      className="-ml-3 text-foreground tabular-nums"
                     >
                       {formatAmount(item.quantity, item.unit.abbreviation) || `0 ${item.unit.abbreviation}`}
-                    </button>
-                  )}
-                  {item.ingredient.category && (
-                    <span className="ml-2">{item.ingredient.category}</span>
+                      <Pencil />
+                    </Button>
                   )}
                 </div>
               </div>
               <Button
-                size="icon"
+                size="icon-lg"
                 variant="ghost"
-                className="size-10 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => deleteItem(item)}
                 aria-label={`Remove ${item.ingredient.name}`}
               >
@@ -869,7 +854,7 @@ export default function PantryPage() {
             {/* Non-ingredients */}
             {receiptItems.filter((i) => !i.isIngredient).length > 0 && (
               <div className="space-y-1.5">
-                <div className="mt-3 text-sm font-semibold text-muted-foreground">
+                <div className="mt-3 mb-1 text-sm font-semibold text-muted-foreground">
                   Skipped (not ingredients)
                 </div>
                 {receiptItems.map((item, index) => {
@@ -905,10 +890,44 @@ export default function PantryPage() {
               </p>
             )}
           </div>
+      <details className="group mt-3 rounded-xl border bg-muted/40 px-3 py-2 text-sm">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+          How receipt scanning works
+          <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="mt-3 space-y-3 text-muted-foreground">
+          <p>
+            Take or pick a photo of a grocery receipt. We read the items on it and add the food
+            ones to your pantry.
+          </p>
+          <div>
+            <p className="font-semibold text-foreground">For a good read</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <li>Lay the receipt flat in good light, with no shadow across it.</li>
+              <li>Fit the whole receipt in the frame. Long ones can go in two photos.</li>
+              <li>Hold steady so the text is sharp.</li>
+            </ul>
+          </div>
+          <p>
+            You check the list before anything is saved. Food is ticked for you and other items are
+            skipped, and you can change either. Items already in your pantry take the amount from the
+            receipt. If the store matches one of your stores, prices are saved there too.
+          </p>
+          <p>
+            The photo is sent to Google&apos;s Gemini AI to read it. We don&apos;t keep the image: it is
+            not saved on our servers or in your account. See our{" "}
+            <Link href="/privacy" className="font-bold text-primary underline-offset-4 hover:underline">
+              privacy policy
+            </Link>
+            .
+          </p>
+        </div>
+      </details>
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setReceiptDialogOpen(false)}
+              disabled={importingReceipt}
             >
               Cancel
             </Button>
@@ -924,11 +943,13 @@ export default function PantryPage() {
               ) : (
                 <Upload className="h-4 w-4" />
               )}
-              Import {receiptItems.filter((i) => i.selected).length} items
+              {importingReceipt
+                ? "Importing…"
+                : `Import ${receiptItems.filter((i) => i.selected).length} items`}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }

@@ -3,11 +3,15 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Clock, Users, Check, Heart, ChevronDown, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatIngredient } from "@/lib/ingredient-format";
@@ -43,6 +47,8 @@ interface RecipeMatch {
 export default function WhatCanIMakePage() {
   const [results, setResults] = useState<RecipeMatch[]>([]);
   const [loading, setLoading] = useState(true);
+  // A slider change keeps the old results on screen, dimmed.
+  const [refreshing, setRefreshing] = useState(false);
   const [minMatch, setMinMatch] = useState(0);
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
@@ -57,21 +63,17 @@ export default function WhatCanIMakePage() {
       .then((data) => {
         setResults(data);
         setLoading(false);
+        setRefreshing(false);
       });
   }, [minMatch]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-4xl leading-tight">What can I make?</h1>
-        <p className="text-muted-foreground">
-          Recipes ranked by what you have in your pantry
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader title="What can I make?" description="Recipes ranked by what you have in your pantry" />
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card px-4 py-3 sm:w-fit">
-        <Label htmlFor="minMatch" className="shrink-0 text-sm font-bold">
-          Minimum match:
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card px-4 py-3">
+        <Label htmlFor="minMatch" className="shrink-0 text-sm font-semibold">
+          Match at least {Math.round(minMatch * 100)}%
         </Label>
         <Input
           id="minMatch"
@@ -83,36 +85,27 @@ export default function WhatCanIMakePage() {
           onChange={(e) => {
             const next = parseFloat(e.target.value);
             if (next === minMatch) return;
-            setLoading(true);
+            setRefreshing(true);
             setMinMatch(next);
           }}
           className="w-48"
         />
-        <span className="min-w-[3ch] font-heading text-lg tabular-nums">
-          {Math.round(minMatch * 100)}%
-        </span>
       </div>
 
       {loading ? (
         <p className="text-muted-foreground" role="status">Analyzing your pantry...</p>
       ) : ranked.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input px-6 py-12 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
-            <Lightbulb className="h-6 w-6" />
-          </div>
-          <p className="font-heading text-xl">No matching recipes found</p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Try lowering the minimum match or{" "}
-            <Link href="/pantry" className="font-bold text-primary underline-offset-4 hover:underline">
-              add items to your pantry
-            </Link>
-          </p>
-          <Link href="/pantry" className={cn(buttonVariants({ size: "lg" }), "mt-1")}>
+        <EmptyState
+          icon={Lightbulb}
+          title="No matching recipes found"
+          description="Try lowering the minimum match, or add items to your pantry."
+        >
+          <Link href="/pantry" className={buttonVariants({ size: "lg" })}>
             Open pantry
           </Link>
-        </div>
+        </EmptyState>
       ) : (
-        <div className="space-y-4">
+        <div aria-busy={refreshing} className={cn("space-y-4 transition-opacity", refreshing && "opacity-60")}>
           {ranked.map((match) => {
             const pct = Math.round(match.matchScore * 100);
             const full = pct === 100;
@@ -121,39 +114,22 @@ export default function WhatCanIMakePage() {
               (match.prepTimeMinutes || 0) + (match.cookTimeMinutes || 0);
 
             return (
-              <Card
-                key={match.recipeId}
-                className={cn(
-                  "gap-0 py-0 has-[[data-slot=card-toggle]:focus-visible]:border-ring has-[[data-slot=card-toggle]:focus-visible]:ring-3 has-[[data-slot=card-toggle]:focus-visible]:ring-ring/50",
-                  isExpanded ? "border-input" : "hover:border-input"
-                )}
-              >
-                <CardHeader className="relative py-4 sm:py-5">
-                  <button
-                    type="button"
-                    data-slot="card-toggle"
-                    aria-expanded={isExpanded}
-                    aria-controls={`ingredients-${match.recipeId}`}
-                    aria-label={`${isExpanded ? "Hide" : "Show"} ingredients for ${match.recipeName}`}
-                    className="absolute inset-0 cursor-pointer outline-none"
-                    onClick={() =>
-                      setExpandedId(isExpanded ? null : match.recipeId)
-                    }
-                  />
+              <Card key={match.recipeId} className="gap-0 py-0 hover:border-input">
+                <CardHeader className="py-4 sm:py-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
                         <CardTitle className="text-xl">
                           <Link
                             href={`/recipes/${match.recipeId}`}
-                            className="relative z-10 rounded-sm underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            className="rounded-sm underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                           >
                             {match.recipeName}
                           </Link>
                         </CardTitle>
                         {match.isFavorite && (
                           <Heart
-                            className="h-4 w-4 shrink-0 fill-red-600 text-red-600"
+                            className="h-4 w-4 shrink-0 fill-primary text-primary"
                             role="img"
                             aria-label="Favorite"
                           />
@@ -172,38 +148,25 @@ export default function WhatCanIMakePage() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 sm:text-right">
-                      <div className="space-y-1.5">
-                        <div className="text-sm font-bold tabular-nums">
-                          {match.totalRequired > 0
-                            ? `${match.matchedCount}/${match.totalRequired} ingredients`
-                            : "All ingredients optional"}
-                        </div>
-                        <Progress
-                          value={pct}
-                          aria-label={`${pct}% of ingredients in your pantry`}
-                          className={cn(
-                            "w-32 [&_[data-slot=progress-track]]:h-2",
-                            full
-                              ? "[&_[data-slot=progress-indicator]]:bg-leaf"
-                              : "[&_[data-slot=progress-indicator]]:bg-primary"
-                          )}
-                        />
-                      </div>
-                      <Badge
-                        variant={full ? "pantry" : "tag"}
-                        className="h-7 px-2.5 text-sm font-extrabold tabular-nums"
-                      >
+                    <div className="flex items-center gap-3">
+                      <Badge variant="secondary" className="tabular-nums">
                         {full && <Check strokeWidth={3} aria-hidden="true" />}
                         {pct}%
                       </Badge>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className={cn(
-                          "ml-auto h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out sm:ml-0",
-                          isExpanded && "rotate-180"
-                        )}
-                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={isExpanded}
+                        aria-controls={`ingredients-${match.recipeId}`}
+                        onClick={() => setExpandedId(isExpanded ? null : match.recipeId)}
+                      >
+                        {isExpanded ? "Hide ingredients" : "Show ingredients"}
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={cn("transition-transform duration-200 ease-out", isExpanded && "rotate-180")}
+                        />
+                      </Button>
                     </div>
                   </div>
                 </CardHeader>
@@ -213,17 +176,34 @@ export default function WhatCanIMakePage() {
                     id={`ingredients-${match.recipeId}`}
                     className="border-t pt-3 pb-5"
                   >
+                    <div className="mb-2 space-y-1.5">
+                      <div className="text-sm font-semibold tabular-nums">
+                        {match.totalRequired > 0
+                          ? `${match.matchedCount}/${match.totalRequired} ingredients`
+                          : "All ingredients optional"}
+                      </div>
+                      <Progress
+                        value={pct}
+                        aria-label={`${pct}% of ingredients in your pantry`}
+                        className={cn(
+                          "w-40 [&_[data-slot=progress-track]]:h-2",
+                          full
+                            ? "[&_[data-slot=progress-indicator]]:bg-leaf"
+                            : "[&_[data-slot=progress-indicator]]:bg-primary"
+                        )}
+                      />
+                    </div>
                     <ul className="grid gap-x-6 sm:grid-cols-2">
                       {match.ingredients.map((ing) => {
                         const shown = formatIngredient(ing.requiredQty, ing.requiredUnitAbbr, ing.ingredientName);
                         return (
                         <li
                           key={ing.ingredientId}
-                          className="flex items-baseline gap-3 border-b border-border/70 py-2.5"
+                          className="flex items-center gap-3 border-b border-border/70 py-2.5"
                         >
                           <span
                             className={cn(
-                              "relative top-[3px] flex size-5 shrink-0 items-center justify-center rounded-full",
+                              "flex size-5 shrink-0 items-center justify-center rounded-full",
                               ing.isMet ? "bg-leaf text-white" : "border-2 border-muted-foreground/60"
                             )}
                           >
@@ -231,7 +211,7 @@ export default function WhatCanIMakePage() {
                             <span className="sr-only">{ing.isMet ? "In pantry" : "Not in pantry"}</span>
                           </span>
                           <span className="min-w-0">
-                            <span className="font-extrabold">
+                            <span className="font-bold">
                               {shown.amount}
                             </span>{" "}
                             <span>{shown.name}</span>
@@ -259,16 +239,15 @@ export default function WhatCanIMakePage() {
       )}
 
       {!loading && unlisted.length > 0 && (
-        <section aria-labelledby="unlisted-heading" className="space-y-3">
-          <div className="space-y-1">
-            <h2 id="unlisted-heading" className="font-heading text-2xl">
-              No ingredient list yet
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              These recipes can&apos;t be matched to your pantry until they have ingredients.
-            </p>
-          </div>
-          <ul className="divide-y rounded-2xl border bg-card">
+        <details className="group rounded-2xl border bg-card">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+            No ingredient list yet ({unlisted.length})
+            <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <p className="px-4 pb-2 text-sm text-muted-foreground">
+            These recipes can&apos;t be matched to your pantry until they have ingredients.
+          </p>
+          <ul className="divide-y border-t">
             {unlisted.map((recipe) => (
               <li
                 key={recipe.recipeId}
@@ -276,21 +255,21 @@ export default function WhatCanIMakePage() {
               >
                 <Link
                   href={`/recipes/${recipe.recipeId}`}
-                  className="min-w-0 font-bold underline-offset-4 hover:underline"
+                  className="min-w-0 font-semibold underline-offset-4 hover:underline"
                 >
                   {recipe.recipeName}
                 </Link>
                 <Link
                   href={`/recipes/${recipe.recipeId}/edit`}
-                  className="text-sm font-bold text-primary underline-offset-4 hover:underline"
+                  className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   Edit to add ingredients
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
-    </div>
+    </PageContainer>
   );
 }

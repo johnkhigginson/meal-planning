@@ -122,7 +122,7 @@ export default function SharePage() {
 
       {/* Recipe preview */}
       {isRecipe && data.recipe && (
-        <article className="space-y-8 rounded-3xl border bg-card p-5 sm:p-8">
+        <article className="space-y-8 rounded-2xl border bg-card p-5 sm:p-8">
           <header className="space-y-3">
             <div className="flex items-start gap-3">
               <UtensilsCrossed className="mt-2.5 h-6 w-6 shrink-0 text-primary" />
@@ -187,7 +187,7 @@ export default function SharePage() {
               const totalTime = (r.prepTimeMinutes || 0) + (r.cookTimeMinutes || 0);
               return (
                 <div key={i} className="rounded-2xl border bg-card p-4">
-                  <h2 className="text-base leading-snug font-bold">{r.name}</h2>
+                  <h2 className="font-heading text-lg leading-snug">{r.name}</h2>
                   {r.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{decodeEntities(r.description)}</p>}
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {totalTime > 0 && <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{totalTime}m</span>}

@@ -82,7 +82,7 @@ export function GettingStarted({ userId, steps }: { userId: number; steps: Getti
             <Link
               href={step.href}
               className={cn(
-                "group flex items-center gap-3 rounded-2xl p-3 transition-colors duration-200 ease-out hover:bg-muted",
+                "group flex items-center gap-3 rounded-xl p-3 transition-colors duration-200 ease-out hover:bg-muted",
                 step.done ? "text-muted-foreground" : "border-[1.5px] border-dashed border-input"
               )}
             >
@@ -92,7 +92,7 @@ export function GettingStarted({ userId, steps }: { userId: number; steps: Getti
                 <Circle className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               )}
               <div className="min-w-0 flex-1">
-                <div className={cn("font-semibold", step.done && "line-through")}>
+                <div className="font-semibold">
                   {step.label}
                   <span className="sr-only">{step.done ? " (done)" : " (not done yet)"}</span>
                 </div>

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +23,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, Trash2, Save, Loader2, MapPin, RefreshCw, Search, Tag } from "lucide-react";
+import { Plus, Trash2, Loader2, MapPin, RefreshCw, Search, Tag } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { PageLoader } from "@/components/shared/PageLoader";
 
 interface Unit {
@@ -214,39 +216,32 @@ export default function StoreDetailPage() {
   }, {} as Record<string, Unit[]>);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      {/* Header */}
-      <div className="space-y-4">
-        <Link
-          href="/stores"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full text-sm font-bold text-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Stores
-        </Link>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-4xl leading-tight">{store?.name}</h1>
-            <p className="text-muted-foreground">
-              <span className="font-heading tabular-nums">{prices.length}</span> prices tracked
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setLocationDialogOpen(true)}>
-              <MapPin className="h-4 w-4" />
+    <PageContainer>
+      <PageHeader
+        title={store?.name}
+        description={
+          <>
+            <span className="font-heading tabular-nums">{prices.length}</span> prices tracked
+          </>
+        }
+        back={{ href: "/stores", label: "Stores" }}
+        actions={
+          <>
+            <Button variant="outline" size="lg" onClick={() => setLocationDialogOpen(true)}>
+              <MapPin />
               {store?.krogerLocationId ? "Change location" : "Link Kroger location"}
             </Button>
-            <Button onClick={() => setShowAdd(true)}>
-              <Plus className="h-4 w-4" />
+            <Button size="lg" onClick={() => setShowAdd(true)}>
+              <Plus />
               Add price
             </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Kroger auto-fetch card */}
       {store?.krogerLocationId && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
@@ -257,7 +252,7 @@ export default function StoreDetailPage() {
               </p>
             </div>
             <Button className="self-start sm:self-auto" onClick={fetchKrogerPrices} disabled={fetchingPrices}>
-              {fetchingPrices ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {fetchingPrices ? <Loader2 className="animate-spin" /> : <RefreshCw />}
               {fetchingPrices ? "Fetching..." : "Fetch prices"}
             </Button>
           </CardContent>
@@ -270,25 +265,19 @@ export default function StoreDetailPage() {
       )}
 
       {!store?.krogerLocationId && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-input px-6 py-8 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
-            <MapPin className="h-6 w-6" />
-          </div>
-          <p className="text-muted-foreground">Link a Kroger location to auto-fetch prices for your ingredients.</p>
-          <Button variant="outline" onClick={() => setLocationDialogOpen(true)}>
-            <MapPin className="h-4 w-4" />
-            Find Kroger location
-          </Button>
-        </div>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          Link a Kroger location to auto-fetch prices for your ingredients.
+        </p>
       )}
 
       {/* Manual add price form */}
       {showAdd && (
         <div className="rounded-2xl border bg-card p-5">
           <div className="space-y-3">
-            <div ref={suggestRef} className="relative">
-              <Label>Ingredient</Label>
-              <Input placeholder="Search ingredient..." value={addQuery} onChange={(e) => { setAddQuery(e.target.value); if (e.target.value.length < 2) setSuggestions([]); setShowSuggestions(true); setSelectedIngredient(null); }} onFocus={() => addQuery.length >= 2 && setShowSuggestions(true)} autoFocus />
+            <div ref={suggestRef} className="relative space-y-2">
+              <Label htmlFor="priceIngredient">Ingredient</Label>
+              <Input id="priceIngredient" placeholder="Search ingredient..." value={addQuery} onChange={(e) => { setAddQuery(e.target.value); if (e.target.value.length < 2) setSuggestions([]); setShowSuggestions(true); setSelectedIngredient(null); }} onFocus={() => addQuery.length >= 2 && setShowSuggestions(true)} autoFocus />
               {showSuggestions && addQuery.length >= 2 && (
                 <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border bg-popover p-1 shadow-md">
                   {suggestions.map((s) => (
@@ -298,12 +287,12 @@ export default function StoreDetailPage() {
               )}
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div><Label>Price ($)</Label><Input type="number" min={0} step="0.01" value={addPrice || ""} onChange={(e) => setAddPrice(parseFloat(e.target.value) || 0)} placeholder="0.00" /></div>
-              <div><Label>Per qty</Label><Input type="number" min={0} step="any" value={addQty} onChange={(e) => setAddQty(parseFloat(e.target.value) || 1)} /></div>
-              <div>
-                <Label>Unit</Label>
+              <div className="space-y-2"><Label htmlFor="priceAmount">Price ($)</Label><Input id="priceAmount" type="number" min={0} step="0.01" value={addPrice || ""} onChange={(e) => setAddPrice(parseFloat(e.target.value) || 0)} placeholder="0.00" /></div>
+              <div className="space-y-2"><Label htmlFor="priceQty">Per qty</Label><Input id="priceQty" type="number" min={0} step="any" value={addQty} onChange={(e) => setAddQty(parseFloat(e.target.value) || 1)} /></div>
+              <div className="space-y-2">
+                <Label htmlFor="priceUnit">Unit</Label>
                 <Select value={addUnitId ? addUnitId.toString() : undefined} onValueChange={(v) => v && setAddUnitId(parseInt(v, 10))}>
-                  <SelectTrigger><SelectValue placeholder="Unit">{addUnitId ? units.find((u) => u.id === addUnitId)?.abbreviation ?? "" : null}</SelectValue></SelectTrigger>
+                  <SelectTrigger id="priceUnit" aria-label="Unit"><SelectValue placeholder="Unit">{addUnitId ? units.find((u) => u.id === addUnitId)?.abbreviation ?? "" : null}</SelectValue></SelectTrigger>
                   <SelectContent>
                     {Object.entries(grouped).map(([type, groupUnits]) => (
                       <SelectGroup key={type}><SelectLabel>{type}</SelectLabel>{groupUnits.map((u) => (<SelectItem key={u.id} value={u.id.toString()}>{u.name} ({u.abbreviation})</SelectItem>))}</SelectGroup>
@@ -312,11 +301,11 @@ export default function StoreDetailPage() {
                 </Select>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setShowAdd(false)}>Cancel</Button>
               <Button onClick={saveManualPrice} disabled={saving || !selectedIngredient || addPrice <= 0}>
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save
+                {saving && <Loader2 className="animate-spin" />}Save
               </Button>
-              <Button variant="outline" onClick={() => setShowAdd(false)}>Cancel</Button>
             </div>
           </div>
         </div>
@@ -324,29 +313,23 @@ export default function StoreDetailPage() {
 
       {/* Price list */}
       {prices.length === 0 && !showAdd ? (
-        <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
-            <Tag className="h-6 w-6" />
-          </div>
-          <p className="font-heading text-xl">No prices tracked yet</p>
-          <p className="text-muted-foreground">Link a Kroger location to auto-fetch, or add prices manually.</p>
-          <Button onClick={() => setShowAdd(true)}>
-            <Plus className="h-4 w-4" />
-            Add price
-          </Button>
-        </div>
+        <EmptyState
+          icon={Tag}
+          title="No prices tracked yet"
+          description="Link a Kroger location to auto-fetch, or add prices manually."
+        />
       ) : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
           {prices.map((price) => (
             <li key={price.id} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors duration-200 ease-out hover:bg-muted">
               <div className="min-w-0">
-                <div className="font-bold">{price.ingredient.name}</div>
+                <div className="font-semibold">{price.ingredient.name}</div>
                 <div className="text-sm text-muted-foreground">
                   <span className="font-heading text-foreground tabular-nums">${Number(price.price).toFixed(2)}</span> per {price.quantity} {price.unit.abbreviation}
                 </div>
               </div>
-              <Button size="icon" variant="ghost" className="shrink-0 text-destructive hover:text-destructive" aria-label={`Delete ${price.ingredient.name} price`} onClick={() => deletePrice(price.id)}>
-                <Trash2 className="h-4 w-4" />
+              <Button size="icon-lg" variant="ghost" className="shrink-0 text-destructive hover:text-destructive" aria-label={`Delete ${price.ingredient.name} price`} onClick={() => deletePrice(price.id)}>
+                <Trash2 />
               </Button>
             </li>
           ))}
@@ -363,7 +346,7 @@ export default function StoreDetailPage() {
             <div className="flex gap-2">
               <Input placeholder="Enter ZIP code" aria-label="ZIP code" value={zipCode} onChange={(e) => setZipCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && searchKrogerLocations()} />
               <Button onClick={searchKrogerLocations} disabled={searchingLocations || !zipCode} aria-label="Search locations">
-                {searchingLocations ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                {searchingLocations ? <Loader2 className="animate-spin" /> : <Search />}
               </Button>
             </div>
             <div className="max-h-64 space-y-1 overflow-y-auto">
@@ -373,7 +356,7 @@ export default function StoreDetailPage() {
                   className="w-full rounded-xl p-3 text-left transition-colors duration-200 ease-out hover:bg-muted"
                   onClick={() => linkLocation(loc.locationId, `${loc.chain} - ${loc.address.city}`)}
                 >
-                  <div className="text-sm font-bold">{loc.name}</div>
+                  <div className="text-sm font-semibold">{loc.name}</div>
                   <div className="text-xs text-muted-foreground">
                     {loc.chain} &middot; {loc.address.addressLine1}, {loc.address.city}, {loc.address.state} {loc.address.zipCode}
                   </div>
@@ -385,10 +368,10 @@ export default function StoreDetailPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setLocationDialogOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setLocationDialogOpen(false)}>Cancel</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }

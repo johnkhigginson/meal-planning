@@ -34,7 +34,7 @@ export function ImpersonationBanner() {
       <span className="flex items-center gap-2">
         <UserCog className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
-          Viewing as <strong className="font-extrabold">{session?.user?.name}</strong>
+          Viewing as <strong className="font-bold">{session?.user?.name}</strong>
         </span>
       </span>
       <Button

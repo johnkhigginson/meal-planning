@@ -7,17 +7,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Loader2, Save, UserPlus, X, Users, LayoutDashboard, Upload, KeyRound, Trash2 } from "lucide-react";
+import { Loader2, UserPlus, X, Upload, Trash2, ChevronDown } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import SettingsSkeleton from "./loading";
 import { OPTIONAL_NAV_ITEMS, parseHiddenNav } from "@/lib/nav";
 import { FooterLinks } from "@/components/shared/FooterLinks";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 const ALL_MEAL_SLOTS = [
   { value: "BREAKFAST", label: "Breakfast" },
@@ -58,6 +61,19 @@ interface UserSettings {
   };
 }
 
+// What "unsaved changes" compares against: the editable fields as loaded or
+// last saved.
+function snapshot(v: {
+  name: string;
+  slots: string[];
+  hidden: Set<string>;
+  householdName: string;
+  bio: string;
+  avatarUrl: string | null;
+}): string {
+  return JSON.stringify({ ...v, hidden: Array.from(v.hidden).sort() });
+}
+
 export default function SettingsPage() {
   const { update } = useSession();
   const [settings, setSettings] = useState<UserSettings | null>(null);
@@ -71,6 +87,7 @@ export default function SettingsPage() {
   const avatarRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [baseline, setBaseline] = useState<string | null>(null);
 
   // Invite state
   const [invites, setInvites] = useState<Invite[]>([]);
@@ -105,6 +122,16 @@ export default function SettingsPage() {
         setHiddenNav(parseHiddenNav(data.hiddenNavItems));
         setBio(data.bio ?? "");
         setAvatarUrl(data.avatarUrl ?? null);
+        setBaseline(
+          snapshot({
+            name: data.name,
+            slots: data.enabledMealSlots.split(",").filter(Boolean),
+            hidden: parseHiddenNav(data.hiddenNavItems),
+            householdName: data.household?.name || "",
+            bio: data.bio ?? "",
+            avatarUrl: data.avatarUrl ?? null,
+          })
+        );
       });
     fetch("/api/household/invites")
       .then((r) => r.json())
@@ -159,6 +186,7 @@ export default function SettingsPage() {
     });
     if (res.ok) {
       setSaved(true);
+      setBaseline(snapshot({ name, slots: enabledSlots, hidden: hiddenNav, householdName, bio, avatarUrl }));
       // Refresh the session token so the sidebar/menu updates immediately.
       await update({ hiddenNavItems });
     }
@@ -248,225 +276,241 @@ export default function SettingsPage() {
   const hasPassword = settings.hasPassword;
   const providerLabel = (p: string) => (p === "google" ? "Google" : p === "apple" ? "Apple" : p);
 
+  const dirty =
+    baseline !== null &&
+    snapshot({ name, slots: enabledSlots, hidden: hiddenNav, householdName, bio, avatarUrl }) !== baseline;
+
+  const detailsClass = "group rounded-2xl border bg-card";
+  const summaryClass =
+    "flex cursor-pointer list-none items-center gap-2 px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden";
+  const chevron = (
+    <ChevronDown
+      className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+      aria-hidden="true"
+    />
+  );
+
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <h1 className="text-3xl leading-tight sm:text-4xl">Settings</h1>
+    <PageContainer width="narrow">
+      <PageHeader title="Settings" description="Your profile, kitchen and account." />
 
       {/* Profile */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">Profile</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => { setName(e.target.value); setSaved(false); }}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Email</Label>
-            <Input value={settings.email} disabled />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="bio">Bio</Label>
-            <Textarea
-              id="bio"
-              value={bio}
-              onChange={(e) => { setBio(e.target.value); setSaved(false); }}
-              rows={3}
-              placeholder="A short bio shown on your published blog's About page."
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Photo</Label>
-            <div className="flex flex-wrap items-center gap-3">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
-              ) : (
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-xl text-primary">
-                  {name.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <input ref={avatarRef} type="file" accept="image/*" className="hidden" onChange={uploadAvatar} />
-              <Button type="button" variant="outline" size="sm" onClick={() => avatarRef.current?.click()} disabled={avatarUploading}>
-                {avatarUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                {avatarUrl ? "Change photo" : "Upload photo"}
-              </Button>
-              {avatarUrl && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => { setAvatarUrl(null); setSaved(false); }}>
-                  <X className="h-3.5 w-3.5" /> Remove
-                </Button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">Shown on your published blog&apos;s About page.</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Meal Preferences */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">Meal plan preferences</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Choose which meals to show in your weekly meal plan.
-          </p>
-          {ALL_MEAL_SLOTS.map((slot) => (
-            <label key={slot.value} className="flex min-h-10 cursor-pointer items-center gap-3">
-              <Checkbox
-                checked={enabledSlots.includes(slot.value)}
-                onCheckedChange={() => toggleSlot(slot.value)}
-              />
-              <span className="text-sm font-semibold">{slot.label}</span>
-            </label>
-          ))}
-          {enabledSlots.length === 0 && (
-            <p role="alert" className="text-sm font-semibold text-destructive">Select at least one meal slot</p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Menu */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <LayoutDashboard className="h-5 w-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-xl">Menu</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Choose which sections appear in your menu. Recipes and Cookbooks are always shown.
-          </p>
-          {OPTIONAL_NAV_ITEMS.map((item) => (
-            <label key={item.href} className="flex min-h-10 cursor-pointer items-center gap-3">
-              <Checkbox
-                checked={!hiddenNav.has(item.href)}
-                onCheckedChange={(c) => toggleNavVisible(item.href, c === true)}
-              />
-              <span className="text-sm font-semibold">{item.label}</span>
-            </label>
-          ))}
-        </CardContent>
-      </Card>
-
-      {/* Household */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-xl">Household</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {isOwner && (
+      <section aria-labelledby="profile-heading" className="space-y-4">
+        <h2 id="profile-heading" className="font-heading text-2xl">Profile</h2>
+        <Card>
+          <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="householdName">Household name</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
-                id="householdName"
-                value={householdName}
-                onChange={(e) => { setHouseholdName(e.target.value); setSaved(false); }}
+                id="name"
+                value={name}
+                onChange={(e) => { setName(e.target.value); setSaved(false); }}
               />
             </div>
-          )}
-          {!isOwner && (
             <div className="space-y-2">
-              <Label>Household name</Label>
-              <p className="text-sm">{settings.household.name}</p>
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" value={settings.email} disabled />
+              <p className="text-sm text-muted-foreground">Used to sign in.</p>
             </div>
-          )}
-          <div className="space-y-2">
-            <Label className="text-sm font-semibold text-muted-foreground">Members</Label>
-            {settings.household.members.map((member) => (
-              <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background/60 p-3">
-                <div>
-                  <p className="text-sm font-bold">{member.name}</p>
-                  <p className="text-xs text-muted-foreground">{member.email}</p>
-                </div>
-                <Badge variant={member.role === "OWNER" ? "default" : "secondary"}>
-                  {member.role === "OWNER" ? "Owner" : "Member"}
-                </Badge>
-              </div>
-            ))}
-          </div>
+          </CardContent>
+        </Card>
 
-          {/* Pending invites */}
-          {invites.filter((i) => i.status === "PENDING").length > 0 && (
+        <details className={detailsClass}>
+          <summary className={summaryClass}>
+            Blog profile
+            {chevron}
+          </summary>
+          <div className="space-y-4 px-5 pb-5">
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-muted-foreground">Pending invites</Label>
-              {invites
-                .filter((i) => i.status === "PENDING")
-                .map((invite) => (
-                  <div key={invite.id} className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-input p-3">
-                    <div>
-                      <p className="text-sm">{invite.email}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Invited {new Date(invite.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                    {isOwner && (
-                      <Button variant="ghost" size="icon" onClick={() => cancelInvite(invite.id)} aria-label={`Cancel invite to ${invite.email}`}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    )}
+              <Label htmlFor="bio">Bio</Label>
+              <Textarea
+                id="bio"
+                value={bio}
+                onChange={(e) => { setBio(e.target.value); setSaved(false); }}
+                rows={3}
+                placeholder="A short bio shown on your published blog's About page."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Photo</Label>
+              <div className="flex flex-wrap items-center gap-3">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarUrl} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-xl text-primary">
+                    {name.charAt(0).toUpperCase()}
                   </div>
-                ))}
-            </div>
-          )}
-
-          {/* Invite form */}
-          {isOwner && (
-            <div className="space-y-2 border-t pt-4">
-              <Label>Invite someone to your household</Label>
-              <p className="text-xs text-muted-foreground">
-                They&apos;ll share your recipes, pantry, meal plans, and grocery lists.
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input
-                  type="email"
-                  placeholder="partner@email.com"
-                  value={inviteEmail}
-                  onChange={(e) => { setInviteEmail(e.target.value); setInviteError(""); setInviteSuccess(""); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleInvite()}
-                />
-                <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()}>
-                  {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-                  Invite
+                )}
+                <input ref={avatarRef} type="file" accept="image/*" className="hidden" onChange={uploadAvatar} />
+                <Button type="button" variant="outline" onClick={() => avatarRef.current?.click()} disabled={avatarUploading}>
+                  {avatarUploading ? <Loader2 className="animate-spin" /> : <Upload />}
+                  {avatarUrl ? "Change photo" : "Upload photo"}
                 </Button>
+                {avatarUrl && (
+                  <Button type="button" variant="ghost" onClick={() => { setAvatarUrl(null); setSaved(false); }}>
+                    <X /> Remove
+                  </Button>
+                )}
               </div>
-              {inviteError && <p className="text-sm text-destructive">{inviteError}</p>}
-              {inviteSuccess && <p className="text-sm font-semibold text-leaf-ink">{inviteSuccess}</p>}
+              <p className="text-sm text-muted-foreground">Shown on your published blog&apos;s About page.</p>
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Save button */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="lg" onClick={handleSave} disabled={saving || enabledSlots.length === 0}>
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Save settings
-        </Button>
-        {saved && <span role="status" className="text-sm font-semibold text-leaf-ink">Settings saved</span>}
-      </div>
-
-      {/* Password */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-xl">Password</CardTitle>
           </div>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleChangePassword} className="space-y-4">
+        </details>
+      </section>
+
+      {/* Kitchen */}
+      <section aria-labelledby="kitchen-heading" className="space-y-4">
+        <h2 id="kitchen-heading" className="font-heading text-2xl">Kitchen</h2>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">Household</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isOwner && (
+              <div className="space-y-2">
+                <Label htmlFor="householdName">Household name</Label>
+                <Input
+                  id="householdName"
+                  value={householdName}
+                  onChange={(e) => { setHouseholdName(e.target.value); setSaved(false); }}
+                />
+              </div>
+            )}
+            {!isOwner && (
+              <div className="space-y-2">
+                <Label>Household name</Label>
+                <p className="text-sm">{settings.household.name}</p>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold text-muted-foreground">Members</Label>
+              {settings.household.members.map((member) => (
+                <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 p-3">
+                  <div>
+                    <p className="text-sm font-semibold">{member.name}</p>
+                    <p className="text-sm text-muted-foreground">{member.email}</p>
+                  </div>
+                  <Badge variant={member.role === "OWNER" ? "default" : "secondary"}>
+                    {member.role === "OWNER" ? "Owner" : "Member"}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+
+            {/* Pending invites */}
+            {invites.filter((i) => i.status === "PENDING").length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-muted-foreground">Pending invites</Label>
+                {invites
+                  .filter((i) => i.status === "PENDING")
+                  .map((invite) => (
+                    <div key={invite.id} className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-input p-3">
+                      <div>
+                        <p className="text-sm">{invite.email}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Invited {new Date(invite.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      {isOwner && (
+                        <Button variant="ghost" size="icon-lg" onClick={() => cancelInvite(invite.id)} aria-label={`Cancel invite to ${invite.email}`}>
+                          <X />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            {/* Invite form */}
+            {isOwner && (
+              <div className="space-y-2 border-t pt-4">
+                <Label htmlFor="inviteEmail">Invite someone to share your recipes, pantry and plans</Label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="inviteEmail"
+                    type="email"
+                    placeholder="partner@email.com"
+                    className="flex-1"
+                    value={inviteEmail}
+                    onChange={(e) => { setInviteEmail(e.target.value); setInviteError(""); setInviteSuccess(""); }}
+                    onKeyDown={(e) => e.key === "Enter" && handleInvite()}
+                  />
+                  <Button className="w-full sm:w-auto" onClick={handleInvite} disabled={inviting || !inviteEmail.trim()}>
+                    {inviting ? <Loader2 className="animate-spin" /> : <UserPlus />}
+                    Invite
+                  </Button>
+                </div>
+                {inviteError && <p className="text-sm text-destructive">{inviteError}</p>}
+                {inviteSuccess && <p className="text-sm font-semibold text-leaf-ink">{inviteSuccess}</p>}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">Preferences</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold">Meal plan</h3>
+              <p className="text-sm text-muted-foreground">Choose which meals to show in your weekly meal plan.</p>
+              {ALL_MEAL_SLOTS.map((slot) => (
+                <label key={slot.value} className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <Checkbox
+                    checked={enabledSlots.includes(slot.value)}
+                    onCheckedChange={() => toggleSlot(slot.value)}
+                  />
+                  <span className="text-sm font-semibold">{slot.label}</span>
+                </label>
+              ))}
+              {enabledSlots.length === 0 && (
+                <p role="alert" className="text-sm font-semibold text-destructive">Select at least one meal slot</p>
+              )}
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold">Menu</h3>
+              <p className="text-sm text-muted-foreground">
+                Choose which sections appear in your menu. Recipes and Cookbooks are always shown.
+              </p>
+              {OPTIONAL_NAV_ITEMS.map((item) => (
+                <label key={item.href} className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <Checkbox
+                    checked={!hiddenNav.has(item.href)}
+                    onCheckedChange={(c) => toggleNavVisible(item.href, c === true)}
+                  />
+                  <span className="text-sm font-semibold">{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Save bar */}
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border bg-card/95 p-3 backdrop-blur sm:bottom-4">
+          <span role="status" className="text-sm text-muted-foreground">
+            {dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+          </span>
+          <Button size="lg" onClick={handleSave} disabled={saving || !dirty || enabledSlots.length === 0}>
+            {saving && <Loader2 className="animate-spin" />}
+            Save settings
+          </Button>
+        </div>
+      </section>
+
+      {/* Account */}
+      <section aria-labelledby="account-heading" className="space-y-4">
+        <h2 id="account-heading" className="font-heading text-2xl">Account</h2>
+
+        <details className={detailsClass}>
+          <summary className={summaryClass}>
+            Change password
+            {chevron}
+          </summary>
+          <form onSubmit={handleChangePassword} className="space-y-4 px-5 pb-5">
             {settings.oauthAccounts.length > 0 && (
               <div className="space-y-1">
                 <p className="text-sm font-semibold">Linked sign-in</p>
@@ -508,7 +552,7 @@ export default function SettingsPage() {
                 required
                 minLength={8}
               />
-              <p className="text-xs text-muted-foreground">At least 8 characters</p>
+              <p className="text-sm text-muted-foreground">At least 8 characters</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm new password</Label>
@@ -525,25 +569,21 @@ export default function SettingsPage() {
             {passwordError && <p role="alert" className="text-sm text-destructive">{passwordError}</p>}
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" variant="outline" disabled={changingPassword}>
-                {changingPassword && <Loader2 className="h-4 w-4 animate-spin" />}
+                {changingPassword && <Loader2 className="animate-spin" />}
                 {hasPassword ? "Change password" : "Set a password"}
               </Button>
               {passwordSuccess && <span role="status" className="text-sm font-semibold text-leaf-ink">{passwordSuccess}</span>}
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </details>
 
-      {/* Delete account */}
-      <Card className="border-destructive/30">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Trash2 className="h-5 w-5 text-destructive" aria-hidden="true" />
-            <CardTitle className="text-xl">Delete account</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleDeleteAccount} className="space-y-4">
+        {/* Danger zone */}
+        <details className={cn(detailsClass, "border-destructive/30")}>
+          <summary className={cn(summaryClass, "text-destructive")}>
+            Danger zone: delete account
+            {chevron}
+          </summary>
+          <form onSubmit={handleDeleteAccount} className="space-y-4 px-5 pb-5">
             <p className="text-sm text-muted-foreground">
               {isLastMember
                 ? "You're the only member of your household, so deleting your account also deletes the household and everything in it: recipes, cookbooks, meal plans, pantry, grocery lists and stores."
@@ -591,14 +631,14 @@ export default function SettingsPage() {
               variant="destructive"
               disabled={deleting || deleteConfirm !== "DELETE" || !(hasPassword ? deletePassword : deleteEmail)}
             >
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
               Delete my account
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </details>
+      </section>
 
       <FooterLinks className="justify-center border-t pt-6 text-sm text-muted-foreground" />
-    </div>
+    </PageContainer>
   );
 }

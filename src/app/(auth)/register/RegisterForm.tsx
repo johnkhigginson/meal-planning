@@ -163,18 +163,6 @@ export default function RegisterForm({ oauthProviders }: { oauthProviders: OAuth
               {error}
             </p>
           )}
-          {/* Covers both the provider buttons and the form, so it sits above both. */}
-          <p className="text-center text-xs text-muted-foreground">
-            By creating an account you agree to the{" "}
-            <Link href="/terms" className="font-bold text-primary underline-offset-4 hover:underline">
-              Terms
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="font-bold text-primary underline-offset-4 hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
           <OAuthButtons providers={oauthProviders} callbackUrl={callbackUrl} />
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
@@ -246,6 +234,18 @@ export default function RegisterForm({ oauthProviders }: { oauthProviders: OAuth
               </Link>
             </p>
           </form>
+          {/* Covers both the provider buttons and the form. */}
+          <p className="text-center text-xs text-muted-foreground">
+            By creating an account you agree to the{" "}
+            <Link href="/terms" className="font-bold text-primary underline-offset-4 hover:underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="font-bold text-primary underline-offset-4 hover:underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </CardContent>
       </Card>
     </div>

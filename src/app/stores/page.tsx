@@ -5,8 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import Link from "next/link";
-import { Plus, Trash2, Star, Loader2, ArrowRight, Store as StoreIcon } from "lucide-react";
+import { Plus, Trash2, Star, Loader2, Store as StoreIcon } from "lucide-react";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { EmptyState } from "@/components/shared/EmptyState";
 
@@ -24,6 +34,7 @@ export default function StoresPage() {
   const [libraryStores, setLibraryStores] = useState<{ id: number; name: string }[]>([]);
   const [addingLibId, setAddingLibId] = useState<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Store | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -67,6 +78,7 @@ export default function StoresPage() {
 
   async function deleteStore(id: number) {
     const res = await fetch(`/api/stores/${id}`, { method: "DELETE" });
+    setDeleteTarget(null);
     if (res.ok) {
       setStores((prev) => prev.filter((s) => s.id !== id));
     }
@@ -89,13 +101,8 @@ export default function StoresPage() {
   if (loading) return <PageLoader />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-4xl leading-tight">Stores</h1>
-        <p className="text-muted-foreground">
-          Manage stores and pricing for smart shopping lists
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader title="Stores" description="Manage stores and pricing for smart shopping lists" />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
@@ -105,21 +112,18 @@ export default function StoresPage() {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addStore()}
-          className="sm:w-64"
+          className="flex-1 sm:max-w-xs"
         />
-        <Button onClick={addStore} size="lg" className="self-start">
-          <Plus className="h-4 w-4" />
+        <Button onClick={addStore} size="lg" className="w-full sm:w-auto" disabled={!newName.trim()}>
+          <Plus />
           Add store
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {stores.map((store) => (
-          <Card
-            key={store.id}
-            className="group hover:-translate-y-0.5 hover:border-input hover:shadow-[0_14px_30px_-18px_rgb(60_45_10/0.45)]"
-          >
-            <CardContent className="p-0 px-5">
+          <Card key={store.id} className="card-lift group py-0">
+            <CardContent className="p-5">
               <div className="flex items-center justify-between gap-2">
                 <Link href={`/stores/${store.id}`} className="min-w-0 flex-1 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
                   <div className="flex flex-wrap items-center gap-2">
@@ -130,20 +134,18 @@ export default function StoresPage() {
                   </div>
                 </Link>
                 <div className="flex items-center gap-0.5">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
                     onClick={() => toggleFavorite(store)}
                     aria-label={store.isFavorite ? `Unfavorite ${store.name}` : `Favorite ${store.name}`}
                     aria-pressed={store.isFavorite}
-                    className="flex size-10 items-center justify-center rounded-full transition-colors duration-200 ease-out hover:bg-muted"
                   >
-                    <Star className={`h-4 w-4 ${store.isFavorite ? "fill-primary text-primary" : "text-muted-foreground"}`} />
-                  </button>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Delete ${store.name}`} onClick={() => deleteStore(store.id)}>
-                    <Trash2 className="h-4 w-4" />
+                    <Star className={store.isFavorite ? "fill-primary text-primary" : "text-muted-foreground"} />
                   </Button>
-                  <Link href={`/stores/${store.id}`} aria-label={`Open ${store.name}`} className="flex size-10 items-center justify-center rounded-full">
-                    <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
-                  </Link>
+                  <Button variant="ghost" size="icon-lg" className="text-destructive hover:text-destructive" aria-label={`Delete ${store.name}`} onClick={() => setDeleteTarget(store)}>
+                    <Trash2 />
+                  </Button>
                 </div>
               </div>
             </CardContent>
@@ -156,12 +158,7 @@ export default function StoresPage() {
             title="No stores yet"
             description="Add the stores you shop at to track their prices, so your grocery list can show where each item costs least."
             className="col-span-full"
-          >
-            <Button size="lg" onClick={() => nameRef.current?.focus()}>
-              <Plus className="h-4 w-4" />
-              Add your first store
-            </Button>
-          </EmptyState>
+          />
         )}
       </div>
 
@@ -180,14 +177,13 @@ export default function StoresPage() {
                 <Button
                   key={ls.id}
                   variant="outline"
-                  className="h-10"
                   onClick={() => addFromLibrary(ls)}
                   disabled={addingLibId === ls.id}
                 >
                   {addingLibId === ls.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="animate-spin" />
                   ) : (
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus />
                   )}
                   {ls.name}
                 </Button>
@@ -196,6 +192,23 @@ export default function StoresPage() {
           </section>
         );
       })()}
-    </div>
+
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {deleteTarget?.name}?</DialogTitle>
+            <DialogDescription>Its saved prices will be deleted too. This can&apos;t be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => deleteTarget && deleteStore(deleteTarget.id)}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </PageContainer>
   );
 }

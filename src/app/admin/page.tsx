@@ -217,16 +217,16 @@ export default function AdminDashboard() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold">{user.name}</span>
-                  <Badge variant={ROLE_VARIANTS[user.systemRole]} className="text-[10px]">
+                  <Badge variant={ROLE_VARIANTS[user.systemRole]} className="text-xs">
                     {ROLE_LABELS[user.systemRole]}
                   </Badge>
                   {user.role === "OWNER" && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       Household owner
                     </Badge>
                   )}
                   {!user.aiEnabled && (
-                    <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                    <Badge variant="outline" className="text-xs text-muted-foreground">
                       AI off
                     </Badge>
                   )}
