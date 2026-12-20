@@ -211,8 +211,8 @@ export function CookMode({ recipeName, steps }: { recipeName: string; steps: Coo
       <Button
         ref={triggerRef}
         type="button"
-        variant="outline"
-        size="sm"
+        variant="default"
+        size="lg"
         className="print:hidden"
         onClick={() => {
           trackEvent("recipe_cook_mode");
@@ -221,7 +221,7 @@ export function CookMode({ recipeName, steps }: { recipeName: string; steps: Coo
         }}
       >
         <ChefHat className="h-4 w-4" />
-        Cook mode
+        Start cooking
       </Button>
       {open && createPortal(overlay, document.body)}
     </>

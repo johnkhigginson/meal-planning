@@ -4,6 +4,12 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { RecipeForm } from "@/components/recipes/RecipeForm";
 import { RecipeNotes } from "@/components/recipes/RecipeNotes";
+import { UtensilsCrossed } from "lucide-react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { PageLoader } from "@/components/shared/PageLoader";
 import type { RecipeIngredientRow } from "@/components/recipes/IngredientInput";
 
@@ -57,9 +63,13 @@ export default function EditRecipePage() {
 
   if (!recipe) {
     return (
-      <div className="mx-auto max-w-3xl rounded-2xl border bg-card px-6 py-14 text-center">
-        <p className="font-heading text-xl">Recipe not found</p>
-      </div>
+      <PageContainer width="narrow">
+        <EmptyState icon={UtensilsCrossed} title="Recipe not found" description="It may have been deleted.">
+          <Link href="/recipes" className={buttonVariants({ size: "lg" })}>
+            Back to recipes
+          </Link>
+        </EmptyState>
+      </PageContainer>
     );
   }
 
@@ -77,8 +87,11 @@ export default function EditRecipePage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <h1 className="text-3xl leading-tight">Edit recipe</h1>
+    <PageContainer width="narrow">
+      <PageHeader
+        title="Edit recipe"
+        back={{ href: `/recipes/${recipe.id}`, label: recipe.name }}
+      />
       <RecipeForm
         recipeId={recipe.id}
         initialData={{
@@ -100,7 +113,9 @@ export default function EditRecipePage() {
           tagIds: recipe.tags.map((t) => t.tag.id),
         }}
       />
-      <RecipeNotes recipeId={recipe.id} />
-    </div>
+      <section className="border-t pt-8">
+        <RecipeNotes recipeId={recipe.id} />
+      </section>
+    </PageContainer>
   );
 }

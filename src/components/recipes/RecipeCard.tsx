@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { canOptimizeImage } from "@/lib/image";
 import { Badge } from "@/components/ui/badge";
-import { Clock, Users, Heart, UserRound, UtensilsCrossed } from "lucide-react";
+import { Clock, Heart, UtensilsCrossed } from "lucide-react";
 import { decodeEntities } from "@/lib/text-clean";
 
 interface RecipeCardProps {
@@ -29,10 +29,12 @@ export function RecipeCard({ recipe, showAuthor = false }: RecipeCardProps) {
   const totalTime =
     (recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0);
 
+  const authorLabel = (showAuthor && recipe.author?.name) || recipe.authorName || null;
+
   return (
     <Link
       href={`/recipes/${recipe.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-card transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-input hover:shadow-[0_14px_30px_-18px_rgb(60_45_10/0.45)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="card-lift group flex h-full flex-col overflow-hidden rounded-2xl border bg-card focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-accent">
         {recipe.imageUrl ? (
@@ -52,24 +54,33 @@ export function RecipeCard({ recipe, showAuthor = false }: RecipeCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="space-y-0.5">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="line-clamp-2 text-base leading-snug font-bold">{decodeEntities(recipe.name)}</h3>
-            {recipe.isFavorite && (
-              <Heart
-                role="img"
-                aria-label="Favorite"
-                className="mt-0.5 h-4 w-4 shrink-0 fill-red-600 text-red-600"
-              />
-            )}
-          </div>
-          {totalTime > 0 && (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" />
-              {totalTime} min
-            </p>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-heading line-clamp-2 text-lg leading-snug">{decodeEntities(recipe.name)}</h3>
+          {recipe.isFavorite && (
+            <Heart
+              role="img"
+              aria-label="Favorite"
+              className="mt-1 h-4 w-4 shrink-0 fill-red-600 text-red-600"
+            />
           )}
         </div>
+
+        <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+          {totalTime > 0 && (
+            <>
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{totalTime} min</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
+          <span>Serves {recipe.servings}</span>
+          {authorLabel && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{authorLabel}</span>
+            </>
+          )}
+        </p>
 
         {recipe.description && (
           <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
@@ -77,29 +88,18 @@ export function RecipeCard({ recipe, showAuthor = false }: RecipeCardProps) {
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {recipe.servings}
-          </span>
-          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-            {recipe.sourceType}
-          </Badge>
-          {((showAuthor && recipe.author?.name) || recipe.authorName) && (
-            <span className="flex items-center gap-1">
-              <UserRound className="h-3 w-3" />
-              {recipe.author?.name ?? recipe.authorName}
-            </span>
-          )}
-        </div>
-
         {recipe.tags.length > 0 && (
           <div className="mt-auto flex flex-wrap gap-1 pt-1">
-            {recipe.tags.map(({ tag }) => (
+            {recipe.tags.slice(0, 3).map(({ tag }) => (
               <Badge key={tag.id} variant="tag">
                 {tag.name}
               </Badge>
             ))}
+            {recipe.tags.length > 3 && (
+              <Badge variant="secondary" className="text-muted-foreground">
+                +{recipe.tags.length - 3}
+              </Badge>
+            )}
           </div>
         )}
       </div>

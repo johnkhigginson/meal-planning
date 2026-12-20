@@ -65,42 +65,43 @@ export default async function HelpPage() {
 
   const householdId = user.householdId;
 
-  const [recipeCount, importedCount, bookCount, publishedCount, memberCount] = await Promise.all([
+  // Same steps as Home's "Getting started", plus inviting family.
+  const [recipeCount, pantryCount, mealEntryCount, groceryListCount, memberCount] = await Promise.all([
     prisma.recipe.count({ where: { householdId } }),
-    prisma.recipe.count({ where: { householdId, sourceType: { in: ["WEBSITE", "BLOG"] } } }),
-    prisma.recipeBook.count({ where: { householdId } }),
-    prisma.recipeBook.count({ where: { householdId, isPublished: true } }),
+    prisma.inventoryItem.count({ where: { householdId } }),
+    prisma.mealPlanEntry.count({ where: { mealPlan: { householdId } } }),
+    prisma.groceryList.count({ where: { householdId } }),
     prisma.user.count({ where: { householdId } }),
   ]);
 
   const steps: Step[] = [
     {
-      title: "Add your first recipe",
+      title: "Add or import a recipe",
       done: recipeCount > 0,
       href: "/recipes/new",
       cta: "Add a recipe",
-      detail: "Type it in, paste a website link to auto-fill it, or snap a photo of a cookbook page.",
+      detail: "Type one in, paste a link or snap a photo.",
     },
     {
-      title: "Import a recipe from the web",
-      done: importedCount > 0,
-      href: "/recipes/new",
-      cta: "Try importing",
-      detail: "On the new-recipe page choose “Website”, paste a URL, and click Import.",
+      title: "Set up your pantry",
+      done: pantryCount > 0,
+      href: "/pantry",
+      cta: "Open pantry",
+      detail: "Add what you have on hand.",
     },
     {
-      title: "Create a cookbook",
-      done: bookCount > 0,
-      href: "/books",
-      cta: "Create a cookbook",
-      detail: "Group recipes into a cookbook you can share or publish.",
+      title: "Make a meal plan",
+      done: mealEntryCount > 0,
+      href: "/meal-plan",
+      cta: "Plan meals",
+      detail: "Pick meals for the days ahead.",
     },
     {
-      title: "Publish your cookbook as a blog",
-      done: publishedCount > 0,
-      href: "/books",
-      cta: "Publish a cookbook",
-      detail: "Open a cookbook and hit Publish to put it online at /blog. Visitors don't need to log in.",
+      title: "Generate a grocery list",
+      done: groceryListCount > 0,
+      href: "/grocery-list",
+      cta: "Open grocery list",
+      detail: "Build it from your meal plan.",
     },
     {
       title: "Invite family",
@@ -146,7 +147,7 @@ export default async function HelpPage() {
                   <Circle className="mt-0.5 h-5 w-5 shrink-0 text-input" aria-label="Not done yet" />
                 )}
                 <div>
-                  <p className={`text-sm font-bold ${step.done ? "text-muted-foreground line-through" : ""}`}>
+                  <p className={`text-sm font-bold ${step.done ? "text-muted-foreground" : ""}`}>
                     {step.title}
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">{step.detail}</p>
@@ -181,12 +182,12 @@ function Guide() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <p>On the <Link href="/recipes/new" className="text-primary underline">New Recipe</Link> page you can add a recipe four ways. Pick a Source at the top:</p>
+          <p>On the <Link href="/recipes/new" className="text-primary underline">Add recipe</Link> page, choose how to start: paste a link, snap or upload a photo, or type it in.</p>
           <ul className="space-y-2">
-            <li className="flex gap-2"><UtensilsCrossed className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Personal</strong>: type the name, ingredients, and steps yourself.</span></li>
-            <li className="flex gap-2"><Globe className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Website</strong>: paste a recipe URL and click <em>Import</em> to auto-fill the name, photo, ingredients, and steps.</span></li>
-            <li className="flex gap-2"><Camera className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Cookbook / photo</strong>: snap or upload a photo of a recipe and it&apos;s read automatically.</span></li>
-            <li className="flex gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Document import</strong>: from the Recipes page, upload a document with one or more recipes.</span></li>
+            <li className="flex gap-2"><UtensilsCrossed className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Type it in</strong>: add the name, ingredients, and steps yourself.</span></li>
+            <li className="flex gap-2"><Globe className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Paste a link</strong>: paste a recipe URL and click <em>Import</em> to auto-fill the name, photo, ingredients, and steps.</span></li>
+            <li className="flex gap-2"><Camera className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">From a photo</strong>: snap or upload a photo of a recipe and it&apos;s read automatically.</span></li>
+            <li className="flex gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><strong className="text-foreground">Import</strong>: on the Recipes page, open <strong className="text-foreground">Import</strong> to bring in recipes from <strong className="text-foreground">Google Drive</strong> or a Word, PDF or text file.</span></li>
           </ul>
           <p>Add a <strong className="text-foreground">photo</strong> by pasting an image link in the Photo field. It shows on the recipe and your blog. You can also set the recipe&apos;s <strong className="text-foreground">author</strong> (any household member).</p>
         </CardContent>
@@ -212,7 +213,7 @@ function Guide() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <p>Not using meal planning, the pantry, or stores? Hide them: go to <Link href="/settings" className="text-primary underline">Settings → Menu</Link> and turn off any sections you don&apos;t need. Recipes and Cookbooks always stay.</p>
+          <p>Not using meal planning, the pantry, or stores? Hide them: go to <Link href="/settings" className="text-primary underline">Settings → Kitchen → Preferences</Link> and turn off any sections you don&apos;t need. Recipes and Cookbooks always stay.</p>
           <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Invite family from Settings so everyone can add recipes to your shared collection.</p>
         </CardContent>
       </Card>

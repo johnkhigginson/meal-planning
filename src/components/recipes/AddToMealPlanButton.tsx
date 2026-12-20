@@ -69,7 +69,7 @@ export function AddToMealPlanButton({ recipeId, recipeName, servings: baseServin
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+      <DialogTrigger render={<Button variant="outline" size="lg" />}>
         <CalendarPlus className="h-4 w-4" />
         Add to meal plan
       </DialogTrigger>
@@ -103,7 +103,8 @@ export function AddToMealPlanButton({ recipeId, recipeName, servings: baseServin
                   type="button"
                   size="sm"
                   aria-pressed={mealSlot === slot}
-                  variant={mealSlot === slot ? "default" : "outline"}
+                  variant="outline"
+                  className={mealSlot === slot ? "bg-brand-soft ring-1 ring-brand hover:bg-brand-soft" : ""}
                   onClick={() => setMealSlot(slot)}
                 >
                   {SLOT_LABELS[slot]}
@@ -124,7 +125,7 @@ export function AddToMealPlanButton({ recipeId, recipeName, servings: baseServin
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
           <Button type="submit" form="add-to-meal-plan" disabled={!day || saving}>
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Add to plan

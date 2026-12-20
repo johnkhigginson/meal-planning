@@ -5,20 +5,19 @@ import { canOptimizeImage } from "@/lib/image";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Heart, BookOpen, Globe, UserRound } from "lucide-react";
-import { DeleteRecipeButton } from "@/components/recipes/DeleteRecipeButton";
-import { ShareRecipeButton } from "@/components/recipes/ShareRecipeButton";
+import { RecipeActions } from "@/components/recipes/RecipeActions";
 import { AddToMealPlanButton } from "@/components/recipes/AddToMealPlanButton";
 import { RecipeNotes } from "@/components/recipes/RecipeNotes";
 import { ScalableIngredients } from "@/components/recipes/ScalableIngredients";
 import { RecipeInstructions } from "@/components/recipes/RecipeInstructions";
-import { PrintButton } from "@/components/recipes/PrintButton";
 import { CookMode } from "@/components/recipes/CookMode";
 import { parseCookSteps } from "@/lib/parse-steps";
 import { sanitizeBlogHtml } from "@/lib/sanitize";
 import { convertQuantity } from "@/lib/units";
+import { PageContainer } from "@/components/shared/PageContainer";
 import { PROSE_CLASS } from "@/components/blog/BlogShell";
 import { decodeEntities } from "@/lib/text-clean";
 
@@ -88,31 +87,29 @@ export default async function RecipeDetailPage({ params }: PageProps) {
   ].filter((m): m is { label: string; value: string } => m !== null);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <PageContainer width="reading">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-[1_1_28rem] space-y-3">
-          {recipe.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {recipe.tags.map(({ tag }) => (
-                <Badge key={tag.id} variant="tag" className="h-6 px-2.5 text-[13px]">
-                  {tag.name}
-                </Badge>
-              ))}
-            </div>
-          )}
-          <div className="flex items-start gap-3">
-            <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] tracking-[-0.025em] text-balance">
-              {decodeEntities(recipe.name)}
-            </h1>
-            {recipe.isFavorite && (
-              <Heart className="mt-3 h-6 w-6 shrink-0 fill-red-600 text-red-600" aria-label="Favorite" />
-            )}
-          </div>
-          {recipe.description && (
-            <p className="max-w-[40em] text-lg leading-relaxed text-muted-foreground">{decodeEntities(recipe.description)}</p>
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] tracking-[-0.025em] text-balance">
+            {decodeEntities(recipe.name)}
+          </h1>
+          {recipe.isFavorite && (
+            <Heart className="mt-3 h-6 w-6 shrink-0 fill-red-600 text-red-600" aria-label="Favorite" />
           )}
         </div>
+        {recipe.description && (
+          <p className="max-w-[40em] text-lg leading-relaxed text-muted-foreground">{decodeEntities(recipe.description)}</p>
+        )}
+        {recipe.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {recipe.tags.map(({ tag }) => (
+              <Badge key={tag.id} variant="tag">
+                {tag.name}
+              </Badge>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2 print:hidden">
           <CookMode recipeName={decodeEntities(recipe.name)} steps={parseCookSteps(recipe.instructions)} />
           <AddToMealPlanButton
@@ -121,15 +118,14 @@ export default async function RecipeDetailPage({ params }: PageProps) {
             servings={recipe.servings}
             enabledMealSlots={settings?.enabledMealSlots ?? ""}
           />
-          <PrintButton />
-          <ShareRecipeButton recipeId={recipe.id} />
-          <Link href={`/recipes/${recipe.id}/edit`}>
-            <Button variant="outline" size="sm">
-              <Pencil className="h-4 w-4" />
-              Edit
-            </Button>
+          <Link
+            href={`/recipes/${recipe.id}/edit`}
+            className={buttonVariants({ variant: "ghost", size: "lg" })}
+          >
+            <Pencil />
+            Edit
           </Link>
-          <DeleteRecipeButton recipeId={recipe.id} />
+          <RecipeActions recipeId={recipe.id} />
         </div>
       </div>
 
@@ -138,7 +134,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
         <dl className="flex overflow-hidden rounded-2xl border bg-card">
           {meta.map((m, i) => (
             <div key={m.label} className={i > 0 ? "border-l px-5 py-3" : "px-5 py-3"}>
-              <dt className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">{m.label}</dt>
+              <dt className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">{m.label}</dt>
               <dd className="mt-0.5 font-heading text-2xl">{m.value}</dd>
             </div>
           ))}
@@ -236,6 +232,6 @@ export default async function RecipeDetailPage({ params }: PageProps) {
           }))}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

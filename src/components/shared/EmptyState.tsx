@@ -12,7 +12,7 @@ export function EmptyState({
 }: {
   icon: LucideIcon;
   title: string;
-  description: React.ReactNode;
+  description?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -27,7 +27,7 @@ export function EmptyState({
         <Icon className="h-6 w-6" />
       </div>
       <p className="font-heading text-xl">{title}</p>
-      <p className="max-w-md text-sm text-muted-foreground">{description}</p>
+      {description && <p className="max-w-md text-sm text-muted-foreground">{description}</p>}
       {children && <div className="mt-1 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>
   );

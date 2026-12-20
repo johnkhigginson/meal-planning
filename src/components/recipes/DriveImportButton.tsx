@@ -94,7 +94,10 @@ interface Props {
   onImported: () => void;
 }
 
-export function DriveImportButton({ disabled, onBusyChange, onStatus, onImported }: Props) {
+// All the import logic lives in this hook so the page can mount it once, at
+// page level. A menu popup unmounts when it closes, which would tear down the
+// token callback and the multi-file import loop mid-import.
+export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Props, "disabled">) {
   const [config, setConfig] = useState<PickerConfig | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -173,7 +176,7 @@ export function DriveImportButton({ disabled, onBusyChange, onStatus, onImported
     picker.setVisible(true);
   }
 
-  function handleClick() {
+  function start() {
     const client = tokenClient.current;
     if (!client) return;
     setWorking(true);
@@ -226,11 +229,18 @@ export function DriveImportButton({ disabled, onBusyChange, onStatus, onImported
     setWorking(false);
   }
 
-  if (!config) return null;
+  return { available: config !== null, ready, busy, start };
+}
 
+// Standalone "From Google Drive" button, used in the empty state. Renders
+// nothing when Drive isn't configured.
+export function DriveImportButton(props: Props) {
+  const { disabled } = props;
+  const d = useDriveImport(props);
+  if (!d.available) return null;
   return (
-    <Button variant="outline" size="lg" disabled={disabled || busy || !ready} onClick={handleClick}>
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <HardDriveDownload className="h-4 w-4" />}
+    <Button variant="outline" size="lg" disabled={disabled || d.busy || !d.ready} onClick={d.start}>
+      {d.busy ? <Loader2 className="animate-spin" /> : <HardDriveDownload />}
       From Google Drive
     </Button>
   );

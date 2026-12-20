@@ -23,7 +23,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { IngredientInput, type RecipeIngredientRow } from "./IngredientInput";
-import { Plus, Loader2, Globe, Upload, Camera, X } from "lucide-react";
+import Link from "next/link";
+import { Plus, Loader2, Globe, Upload, Camera, X, PenLine } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,8 @@ interface RecipeFormProps {
   // When set, a newly-created recipe is added to this cookbook (collaborator
   // contribution). The recipe is created in the cookbook's household.
   bookId?: number;
+  // Which "start" tile to open on (new recipes only), from ?start= on the page.
+  initialStart?: "link" | "photo";
 }
 
 let ingredientKeyCounter = 0;
@@ -175,7 +178,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (name:
   );
 }
 
-export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
+export function RecipeForm({ initialData, recipeId, bookId, initialStart }: RecipeFormProps) {
   const router = useRouter();
   const { data: session } = useSession();
   const myHouseholdId = session?.user
@@ -196,6 +199,8 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
   const [urlImportError, setUrlImportError] = useState<{ message: string; code: string } | null>(null);
   const [pastedIngredients, setPastedIngredients] = useState("");
   const sourceUrlRef = useRef<HTMLInputElement>(null);
+  // UI only: which way a new recipe is being started.
+  const [startMode, setStartMode] = useState<"link" | "photo" | "type">(initialStart ?? "type");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
@@ -216,7 +221,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
       servings: 4,
       prepTimeMinutes: null,
       cookTimeMinutes: null,
-      sourceType: "PERSONAL",
+      sourceType: initialStart === "link" ? "WEBSITE" : "PERSONAL",
       sourceUrl: "",
       sourceBookTitle: "",
       sourceBookPage: "",
@@ -720,12 +725,34 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
     }
   }
 
+  // Which import panel shows. New recipes follow the start tiles; editing
+  // follows the saved source, as before.
+  const showLink = recipeId ? form.sourceType === "WEBSITE" : startMode === "link";
+  const showPhoto = recipeId ? form.sourceType !== "WEBSITE" : startMode === "photo";
+
+  function chooseStart(mode: "link" | "photo" | "type") {
+    setStartMode(mode);
+    if (mode === "link") {
+      updateForm("sourceType", "WEBSITE");
+      // The URL field mounts on the next render.
+      setTimeout(() => sourceUrlRef.current?.focus(), 0);
+    } else if (form.sourceType === "WEBSITE") {
+      updateForm("sourceType", "PERSONAL");
+    }
+  }
+
+  const startTiles = [
+    { mode: "link" as const, icon: Globe, title: "Paste a link", hint: "Fill it in from a recipe website." },
+    { mode: "photo" as const, icon: Camera, title: "From a photo", hint: "A recipe card, note or cookbook page." },
+    { mode: "type" as const, icon: PenLine, title: "Type it in", hint: "Write it yourself." },
+  ];
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Source, first */}
+      {/* How to start (new recipes) or re-import (editing) */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Source</CardTitle>
+          <CardTitle className="text-xl">{recipeId ? "Import" : "How do you want to start?"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Shared by the photo buttons and the screenshot fallback offered
@@ -748,23 +775,37 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
             className="hidden"
             id="photo-capture"
           />
-          <Select
-            value={form.sourceType}
-            onValueChange={(v) => updateForm("sourceType", v ?? "PERSONAL")}
-          >
-            <SelectTrigger>
-              <SelectValue>
-                {{ PERSONAL: "Personal recipe", WEBSITE: "Website", BOOK: "Cookbook / book", BLOG: "Blog post" }[form.sourceType] ?? "Personal recipe"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="PERSONAL">Personal recipe</SelectItem>
-              <SelectItem value="WEBSITE">Website</SelectItem>
-              <SelectItem value="BOOK">Cookbook / book</SelectItem>
-            </SelectContent>
-          </Select>
+          {!recipeId && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {startTiles.map((t) => (
+                  <button
+                    key={t.mode}
+                    type="button"
+                    aria-pressed={startMode === t.mode}
+                    onClick={() => chooseStart(t.mode)}
+                    className={cn(
+                      "flex flex-col gap-1 rounded-2xl border bg-card p-4 text-left transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      startMode === t.mode && "bg-brand-soft ring-2 ring-brand hover:bg-brand-soft"
+                    )}
+                  >
+                    <t.icon className="h-5 w-5 text-primary" aria-hidden="true" />
+                    <span className="font-semibold">{t.title}</span>
+                    <span className="text-sm text-muted-foreground">{t.hint}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Bringing in several recipes from a document or Google Drive? Use <strong>Import</strong> on your{" "}
+                <Link href="/recipes" className="text-primary underline">
+                  Recipes page
+                </Link>
+                .
+              </p>
+            </>
+          )}
 
-          {form.sourceType === "WEBSITE" && (
+          {showLink && (
             <div className="space-y-3">
               <div className="space-y-2">
                 <Label htmlFor="sourceUrl">Website URL</Label>
@@ -855,34 +896,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
             </div>
           )}
 
-          {form.sourceType === "BOOK" && (
-            <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="bookTitle">Book title</Label>
-                  <Input
-                    id="bookTitle"
-                    value={form.sourceBookTitle}
-                    onChange={(e) =>
-                      updateForm("sourceBookTitle", e.target.value)
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bookPage">Page</Label>
-                  <Input
-                    id="bookPage"
-                    value={form.sourceBookPage}
-                    onChange={(e) =>
-                      updateForm("sourceBookPage", e.target.value)
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {form.sourceType !== "WEBSITE" && (
+          {showPhoto && (
             <div className="space-y-2">
               <Label>Upload photo of recipe</Label>
               <div className="flex flex-wrap gap-2">
@@ -929,8 +943,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
           </CardHeader>
           <CardContent className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              These ingredients were imported from the source. Add them to the
-              ingredient list below by matching each to an ingredient in your database.
+              We couldn&apos;t match these automatically. Add each one in Ingredients below.
             </p>
             <ul className="space-y-1">
               {rawIngredients.map((ing, i) => (
@@ -941,7 +954,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
             </ul>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => setRawIngredients([])}
             >
@@ -954,11 +967,11 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
       {/* Basic Info */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Basic info</CardTitle>
+          <CardTitle className="text-xl">Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Recipe name *</Label>
+            <Label htmlFor="name">Recipe name</Label>
             <Input
               id="name"
               value={form.name}
@@ -968,7 +981,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">Description <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Textarea
               id="description"
               value={form.description}
@@ -978,7 +991,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="imageUrl">Photo</Label>
+            <Label htmlFor="imageUrl">Photo <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <div className="flex items-start gap-3">
               {form.imageUrl && (
                 // Plain <img>: the src is whatever the user is typing, which next/image
@@ -1093,9 +1106,69 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
             )}
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="sourceType">Where&apos;s it from?</Label>
+            <Select
+              value={form.sourceType}
+              onValueChange={(v) => updateForm("sourceType", v ?? "PERSONAL")}
+            >
+              <SelectTrigger id="sourceType">
+                <SelectValue>
+                  {{ PERSONAL: "Personal recipe", WEBSITE: "Website", BOOK: "Cookbook / book", BLOG: "Blog post" }[form.sourceType] ?? "Personal recipe"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PERSONAL">Personal recipe</SelectItem>
+                <SelectItem value="WEBSITE">Website</SelectItem>
+                <SelectItem value="BOOK">Cookbook / book</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {form.sourceType === "WEBSITE" && !showLink && (
+            <div className="space-y-2">
+              <Label htmlFor="sourceUrlDetails">Website URL</Label>
+              <Input
+                id="sourceUrlDetails"
+                type="url"
+                value={form.sourceUrl}
+                onChange={(e) => updateForm("sourceUrl", e.target.value)}
+                placeholder="https://..."
+              />
+            </div>
+          )}
+
+          {form.sourceType === "BOOK" && (
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="bookTitle">Book title</Label>
+                  <Input
+                    id="bookTitle"
+                    value={form.sourceBookTitle}
+                    onChange={(e) =>
+                      updateForm("sourceBookTitle", e.target.value)
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="bookPage">Page</Label>
+                  <Input
+                    id="bookPage"
+                    value={form.sourceBookPage}
+                    onChange={(e) =>
+                      updateForm("sourceBookPage", e.target.value)
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="servings">Servings *</Label>
+              <Label htmlFor="servings">Servings</Label>
               <Input
                 id="servings"
                 type="number"
@@ -1108,7 +1181,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="prepTime">Prep time (min)</Label>
+              <Label htmlFor="prepTime">Prep time (min) <span className="font-normal text-muted-foreground">(optional)</span></Label>
               <Input
                 id="prepTime"
                 type="number"
@@ -1123,7 +1196,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cookTime">Cook time (min)</Label>
+              <Label htmlFor="cookTime">Cook time (min) <span className="font-normal text-muted-foreground">(optional)</span></Label>
               <Input
                 id="cookTime"
                 type="number"
@@ -1288,19 +1361,14 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
       </Card>
 
       {/* Submit */}
-      {saveError && <p className="text-sm text-destructive">{saveError}</p>}
-      <div className="flex flex-wrap gap-3">
+      {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex justify-end gap-3 rounded-2xl border bg-card/95 p-3 backdrop-blur sm:bottom-4">
+        <Button type="button" variant="ghost" size="lg" onClick={() => router.back()}>
+          Cancel
+        </Button>
         <Button type="submit" size="lg" disabled={saving}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {recipeId ? "Update recipe" : "Create recipe"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          onClick={() => router.back()}
-        >
-          Cancel
+          {recipeId ? "Save changes" : "Save recipe"}
         </Button>
       </div>
     </form>
