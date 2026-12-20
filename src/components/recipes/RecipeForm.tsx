@@ -1362,7 +1362,7 @@ export function RecipeForm({ initialData, recipeId, bookId, initialStart }: Reci
 
       {/* Submit */}
       {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex justify-end gap-3 rounded-2xl border bg-card/95 p-3 backdrop-blur sm:bottom-4">
+      <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" size="lg" onClick={() => router.back()}>
           Cancel
         </Button>

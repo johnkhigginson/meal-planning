@@ -488,17 +488,6 @@ export default function SettingsPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Save bar */}
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border bg-card/95 p-3 backdrop-blur sm:bottom-4">
-          <span role="status" className="text-sm text-muted-foreground">
-            {dirty ? "Unsaved changes" : saved ? "Saved" : ""}
-          </span>
-          <Button size="lg" onClick={handleSave} disabled={saving || !dirty || enabledSlots.length === 0}>
-            {saving && <Loader2 className="animate-spin" />}
-            Save settings
-          </Button>
-        </div>
       </section>
 
       {/* Account */}
@@ -637,6 +626,17 @@ export default function SettingsPage() {
           </form>
         </details>
       </section>
+
+      {/* Save bar */}
+      <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border bg-card p-3">
+        <span role="status" className="text-sm text-muted-foreground">
+          {dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+        </span>
+        <Button size="lg" onClick={handleSave} disabled={saving || !dirty || enabledSlots.length === 0}>
+          {saving && <Loader2 className="animate-spin" />}
+          Save settings
+        </Button>
+      </div>
 
       <FooterLinks className="justify-center border-t pt-6 text-sm text-muted-foreground" />
     </PageContainer>

@@ -402,7 +402,7 @@ export default function MealPlanPage() {
                               setDraggingId(null);
                               setDropTarget(null);
                             }}
-                            className={`flex cursor-grab items-start justify-between gap-1 rounded-xl px-2 py-1.5 text-sm leading-snug font-semibold transition-colors duration-200 ease-out active:cursor-grabbing ${
+                            className={`relative flex cursor-grab items-start justify-between gap-1 rounded-xl px-2 py-1.5 text-sm leading-snug font-semibold transition-colors duration-200 ease-out active:cursor-grabbing ${
                               entry.recipe
                                 ? "border border-border bg-card hover:border-input"
                                 : "border border-dashed border-input bg-transparent hover:bg-card"
@@ -413,7 +413,7 @@ export default function MealPlanPage() {
                             {/* Shown on hover, and always on touch screens (a
                                 tablet gets this grid but can't hover or
                                 reliably drag). */}
-                            <div className="mt-0.5 flex shrink-0 opacity-0 transition-opacity duration-200 ease-out group-hover/cell:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                            <div className="absolute right-1 top-1 flex rounded-full bg-card/95 opacity-0 shadow-sm transition-opacity duration-200 ease-out group-hover/cell:opacity-100 focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:mt-0.5 [@media(hover:none)]:shrink-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100 [@media(hover:none)]:shadow-none">
                               <button
                                 onClick={() => setMoving({ entry, date: dateStr, mealSlot: slot })}
                                 aria-label={`Move ${entryLabel(entry)}`}
