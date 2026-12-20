@@ -25,6 +25,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -127,7 +128,10 @@ export function Navbar() {
               <span className="hidden min-w-0 flex-1 truncate text-left lg:inline">{name}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start" className="w-60">
-              <DropdownMenuLabel className="truncate normal-case">{session.user.email}</DropdownMenuLabel>
+              {/* Base UI's GroupLabel throws unless it sits inside a Menu.Group. */}
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="truncate normal-case">{session.user.email}</DropdownMenuLabel>
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem render={<Link href="/settings" />}>
                 <Settings />
