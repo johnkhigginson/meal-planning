@@ -81,10 +81,67 @@ export function parseReturnTo(value: string | null | undefined): DriveReturnPath
 // The site's public base: the canonical URL, or the request's own origin on
 // localhost so local dev works. Used for the OAuth redirect_uri and for the
 // redirect back to the app, so both match what Google saw.
-export function driveBaseUrl(request: NextRequest): string {
-  const { hostname, origin } = request.nextUrl;
-  if (hostname === "localhost" || hostname === "127.0.0.1") return origin;
-  return getSiteUrl();
+//
+// Behind a reverse proxy, request.nextUrl is the internal address (for example
+// https://localhost:3003), so it can't tell production from local dev. Order:
+//   1. a configured public URL (AUTH_URL, NEXTAUTH_URL, NEXT_PUBLIC_APP_URL),
+//      ignoring localhost values left in a dev .env
+//   2. x-forwarded-proto + x-forwarded-host
+//   3. the Host header
+//   4. request.nextUrl.origin
+// A localhost result from steps 2-4 is local dev and is used as is.
+const HOST_RE = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/;
+
+function isLocalHost(host: string): boolean {
+  const name = host.replace(/:\d+$/, "").replace(/^\[|\]$/g, "").toLowerCase();
+  return name === "localhost" || name === "127.0.0.1" || name === "::1" || name === "0.0.0.0";
+}
+
+function firstValue(v: string | null | undefined): string {
+  return v?.split(",")[0]?.trim() ?? "";
+}
+
+function validHost(v: string | null | undefined): string | null {
+  const h = firstValue(v);
+  return h && HOST_RE.test(h) ? h : null;
+}
+
+function validProto(v: string | null | undefined): "http" | "https" | null {
+  const p = firstValue(v).toLowerCase();
+  return p === "http" || p === "https" ? p : null;
+}
+
+function configuredPublicUrl(env: Env): string | null {
+  for (const key of ["AUTH_URL", "NEXTAUTH_URL", "NEXT_PUBLIC_APP_URL"]) {
+    const raw = env[key]?.trim().replace(/\/+$/, "");
+    if (!raw) continue;
+    try {
+      const u = new URL(raw);
+      if ((u.protocol === "http:" || u.protocol === "https:") && !isLocalHost(u.host)) return u.origin;
+    } catch {
+      // not a URL; try the next variable
+    }
+  }
+  return null;
+}
+
+export function driveBaseUrl(request: NextRequest, env: Env = process.env): string {
+  const configured = configuredPublicUrl(env);
+  if (configured) return configured;
+
+  const h = request.headers;
+  const fwdProto = validProto(h.get("x-forwarded-proto"));
+  const hostHeader = validHost(h.get("host"));
+  const host = validHost(h.get("x-forwarded-host")) ?? hostHeader;
+  if (host) {
+    // Without x-forwarded-proto, a public host is https; only local dev may be http.
+    const proto = fwdProto ?? (isLocalHost(host) ? (request.nextUrl.protocol === "https:" ? "https" : "http") : "https");
+    return `${proto}://${host}`;
+  }
+  const { origin, host: urlHost } = request.nextUrl;
+  // Never hand out a localhost origin in production.
+  if (isLocalHost(urlHost) && env.NODE_ENV === "production") return getSiteUrl();
+  return origin;
 }
 
 export function driveRedirectUri(request: NextRequest): string {

@@ -1,14 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { DRIVE_STATE_COOKIE, driveRedirectUri, parseReturnTo, readDriveLinkConfig } from "@/lib/drive-connection";
+import { DRIVE_STATE_COOKIE, driveBaseUrl, driveRedirectUri, parseReturnTo, readDriveLinkConfig } from "@/lib/drive-connection";
 
 // Start linking Google Drive: send the signed-in user to Google's consent
 // screen. Offline access gives us a refresh token; prompt=consent makes Google
 // issue one even if the user linked before.
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.redirect(new URL("/login", request.nextUrl.origin));
+  if (!user) return NextResponse.redirect(new URL("/login", driveBaseUrl(request)));
   const config = readDriveLinkConfig();
   if (!config) return NextResponse.json({ error: "Google Drive linking is not set up" }, { status: 404 });
 
