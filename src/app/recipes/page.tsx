@@ -167,6 +167,7 @@ export default function RecipesPage() {
 
   return (
     <PageContainer>
+      {drive.overlay}
       <PageHeader
         title="Recipes"
         description="Your recipe collection"
