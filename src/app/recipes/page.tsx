@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { SearchInput } from "@/components/shared/SearchInput";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { RecipeFilters } from "@/components/recipes/RecipeFilters";
+import { DriveImportButton } from "@/components/recipes/DriveImportButton";
 import { Plus, Upload, Loader2, UtensilsCrossed } from "lucide-react";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -38,6 +39,7 @@ export default function RecipesPage() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [search, setSearch] = useState("");
   const [importingDoc, setImportingDoc] = useState(false);
+  const [importingDrive, setImportingDrive] = useState(false);
   const [importResult, setImportResult] = useState<string | null>(null);
   const [sourceType, setSourceType] = useState("ALL");
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
@@ -145,11 +147,17 @@ export default function RecipesPage() {
                 e.target.value = "";
               }}
             />
-            <Button variant="outline" size="lg" disabled={importingDoc} onClick={(e) => { (e.currentTarget.parentElement?.querySelector("input") as HTMLInputElement)?.click(); }}>
+            <Button variant="outline" size="lg" disabled={importingDoc || importingDrive} onClick={(e) => { (e.currentTarget.parentElement?.querySelector("input") as HTMLInputElement)?.click(); }}>
               {importingDoc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               Import doc
             </Button>
           </label>
+          <DriveImportButton
+            disabled={importingDoc}
+            onBusyChange={setImportingDrive}
+            onStatus={setImportResult}
+            onImported={fetchRecipes}
+          />
           <Link href="/recipes/new" className={buttonVariants({ size: "lg" })}>
             <Plus className="h-4 w-4" strokeWidth={2.5} />
             Add recipe
