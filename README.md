@@ -10,7 +10,8 @@ Built with Next.js (App Router) and SQL Server.
 
 **Recipes.** Full ingredient lists with quantities and units, notes, tags,
 photos, print view, and servings scaling. Import from a URL (scraper), a photo,
-or a document. Share a single recipe with a tokenized link.
+a document, or one or more files picked from Google Drive (Google Docs, PDF,
+Word, text). Share a single recipe with a tokenized link.
 
 **Pantry.** Track inventory per household with quantities and units. Parse a
 receipt photo to add items in bulk.
