@@ -1,5 +1,7 @@
 "use client";
 
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -14,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Rss, Loader2, Upload, CheckCircle2, AlertTriangle, ExternalLink, Sparkles, ImageDown } from "lucide-react";
+import { Rss, Loader2, Upload, CheckCircle2, AlertTriangle, ExternalLink, Sparkles, ImageDown } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
 interface MigrateResult {
@@ -260,21 +262,12 @@ export default function MigratePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-start gap-2">
-        <Link href="/admin" aria-label="Back to admin" className="mt-1 rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <Button variant="ghost" size="icon" className="h-9 w-9" tabIndex={-1}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl leading-tight">Import from Blogger</h1>
-          <p className="text-muted-foreground">
-            Migrate a Blogspot blog into a cookbook. Each post becomes a recipe with its
-            original content preserved.
-          </p>
-        </div>
-      </div>
+    <PageContainer width="narrow">
+      <PageHeader
+        title="Import from Blogger"
+        description="Migrate a Blogspot blog into a cookbook. Each post becomes a recipe with its original content preserved."
+        back={{ href: "/admin", label: "Admin" }}
+      />
 
       <Card>
         <CardHeader>
@@ -300,7 +293,7 @@ export default function MigratePage() {
 
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-border" />
-            <span className="text-xs font-extrabold tracking-[0.08em] uppercase text-muted-foreground">or upload export</span>
+            <span className="text-sm font-semibold text-muted-foreground">or upload export</span>
             <div className="h-px flex-1 bg-border" />
           </div>
 
@@ -315,7 +308,7 @@ export default function MigratePage() {
             />
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload className="h-4 w-4" />
                 {file ? "Change file" : "Choose XML file"}
               </Button>
               {file && (
@@ -381,7 +374,7 @@ export default function MigratePage() {
           </p>
 
           <Button onClick={runImport} disabled={running || !ownerId || (!file && !blogUrl.trim())}>
-            {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Rss className="mr-2 h-4 w-4" />}
+            {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rss className="h-4 w-4" />}
             {running ? "Importing…" : "Start import"}
           </Button>
 
@@ -415,7 +408,7 @@ export default function MigratePage() {
             <div className="flex gap-2">
               <Link href={`/books/${result.bookId}`}>
                 <Button size="sm" variant="outline">
-                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                   Open cookbook
                 </Button>
               </Link>
@@ -452,7 +445,7 @@ export default function MigratePage() {
 
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => runExtraction("ai")} disabled={aiRunning} variant="outline">
-              {aiRunning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+              {aiRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {aiRunning ? "Extracting…" : "Run AI extraction"}
             </Button>
             <Button onClick={() => runExtraction("heuristic")} disabled={aiRunning} variant="ghost">
@@ -496,7 +489,7 @@ export default function MigratePage() {
           </p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => runLocalizeImages(false)} disabled={imgRunning} variant="outline">
-              {imgRunning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageDown className="mr-2 h-4 w-4" />}
+              {imgRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageDown className="h-4 w-4" />}
               {imgRunning ? "Downloading…" : "Download photos"}
             </Button>
             <Button onClick={() => runLocalizeImages(true)} disabled={imgRunning} variant="ghost">
@@ -518,7 +511,7 @@ export default function MigratePage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageContainer>
   );
 }
 

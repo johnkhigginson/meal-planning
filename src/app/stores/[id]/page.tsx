@@ -232,11 +232,11 @@ export default function StoreDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="h-10" onClick={() => setLocationDialogOpen(true)}>
+            <Button variant="outline" onClick={() => setLocationDialogOpen(true)}>
               <MapPin className="h-4 w-4" />
               {store?.krogerLocationId ? "Change location" : "Link Kroger location"}
             </Button>
-            <Button className="h-10" onClick={() => setShowAdd(true)}>
+            <Button onClick={() => setShowAdd(true)}>
               <Plus className="h-4 w-4" />
               Add price
             </Button>
@@ -246,7 +246,7 @@ export default function StoreDetailPage() {
 
       {/* Kroger auto-fetch card */}
       {store?.krogerLocationId && (
-        <Card className="rounded-3xl">
+        <Card className="rounded-2xl">
           <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
@@ -256,7 +256,7 @@ export default function StoreDetailPage() {
                 Auto-fetch prices from Kroger for all your ingredients
               </p>
             </div>
-            <Button className="h-10 self-start sm:self-auto" onClick={fetchKrogerPrices} disabled={fetchingPrices}>
+            <Button className="self-start sm:self-auto" onClick={fetchKrogerPrices} disabled={fetchingPrices}>
               {fetchingPrices ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {fetchingPrices ? "Fetching..." : "Fetch prices"}
             </Button>
@@ -270,12 +270,12 @@ export default function StoreDetailPage() {
       )}
 
       {!store?.krogerLocationId && (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border-[1.5px] border-dashed border-input px-6 py-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-input px-6 py-8 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
             <MapPin className="h-6 w-6" />
           </div>
           <p className="text-muted-foreground">Link a Kroger location to auto-fetch prices for your ingredients.</p>
-          <Button variant="outline" className="h-10" onClick={() => setLocationDialogOpen(true)}>
+          <Button variant="outline" onClick={() => setLocationDialogOpen(true)}>
             <MapPin className="h-4 w-4" />
             Find Kroger location
           </Button>
@@ -330,7 +330,7 @@ export default function StoreDetailPage() {
           </div>
           <p className="font-heading text-xl">No prices tracked yet</p>
           <p className="text-muted-foreground">Link a Kroger location to auto-fetch, or add prices manually.</p>
-          <Button className="h-10" onClick={() => setShowAdd(true)}>
+          <Button onClick={() => setShowAdd(true)}>
             <Plus className="h-4 w-4" />
             Add price
           </Button>
@@ -345,7 +345,7 @@ export default function StoreDetailPage() {
                   <span className="font-heading text-foreground tabular-nums">${Number(price.price).toFixed(2)}</span> per {price.quantity} {price.unit.abbreviation}
                 </div>
               </div>
-              <Button size="icon" variant="ghost" className="size-10 shrink-0 text-destructive hover:text-destructive" aria-label={`Delete ${price.ingredient.name} price`} onClick={() => deletePrice(price.id)}>
+              <Button size="icon" variant="ghost" className="shrink-0 text-destructive hover:text-destructive" aria-label={`Delete ${price.ingredient.name} price`} onClick={() => deletePrice(price.id)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </li>

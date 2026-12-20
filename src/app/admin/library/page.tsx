@@ -1,5 +1,7 @@
 "use client";
 
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -180,13 +182,12 @@ export default function LibraryPage() {
   if (loading) return <PageLoader />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-4xl leading-tight">Content library</h1>
-        <p className="text-muted-foreground">
-          Recipes and stores here are available for all users to add to their accounts
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Content library"
+        description="Recipes and stores here are available for all users to add to their accounts"
+        back={{ href: "/admin", label: "Admin" }}
+      />
 
       {/* Recipes */}
       <Card>
@@ -196,7 +197,7 @@ export default function LibraryPage() {
             <CardTitle className="font-heading text-xl">Recipes ({recipes.length})</CardTitle>
           </div>
           <Button size="sm" onClick={() => setRecipeDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="h-4 w-4" />
             Add recipe
           </Button>
         </CardHeader>
@@ -242,7 +243,7 @@ export default function LibraryPage() {
               onKeyDown={(e) => e.key === "Enter" && addStore()}
             />
             <Button onClick={addStore} disabled={!storeName.trim()}>
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               Add
             </Button>
           </div>
@@ -318,12 +319,12 @@ export default function LibraryPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => { setRecipeDialogOpen(false); resetRecipeForm(); }}>Cancel</Button>
             <Button onClick={addRecipe} disabled={recipeSaving || !recipeName || !recipeInstructions}>
-              {recipeSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {recipeSaving && <Loader2 className="h-4 w-4 animate-spin" />}
               Add to library
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }

@@ -2,6 +2,10 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { cn } from "@/lib/utils";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { PublicShell } from "@/components/shared/PublicShell";
 import {
   CheckCircle2,
@@ -110,13 +114,11 @@ export default async function HelpPage() {
   const doneCount = steps.filter((s) => s.done).length;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-4xl leading-tight">Help &amp; getting started</h1>
-        <p className="text-muted-foreground">
-          A quick tour of how to add recipes, build cookbooks, and publish your blog.
-        </p>
-      </div>
+    <PageContainer width="narrow">
+      <PageHeader
+        title="Help & getting started"
+        description="A quick tour of how to add recipes, build cookbooks, and publish your blog."
+      />
 
       {/* Live checklist */}
       <Card>
@@ -153,7 +155,7 @@ export default async function HelpPage() {
               {!step.done && (
                 <Link
                   href={step.href}
-                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full border border-border bg-card px-4 text-sm font-bold transition-[transform,background-color] duration-200 ease-out hover:-translate-y-px hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto"
+                  className={cn(buttonVariants({ variant: "outline" }), "self-start sm:self-auto")}
                 >
                   {step.cta}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -165,7 +167,7 @@ export default async function HelpPage() {
       </Card>
 
       <Guide />
-    </div>
+    </PageContainer>
   );
 }
 

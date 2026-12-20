@@ -72,7 +72,7 @@ export default function BooksPage() {
       </div>
 
       {books.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border-[1.5px] border-dashed border-input px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-input px-6 py-12 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
             <BookOpen className="h-6 w-6" />
           </div>

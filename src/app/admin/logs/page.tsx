@@ -1,7 +1,8 @@
 "use client";
 
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, ScrollText, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageLoader } from "@/components/shared/PageLoader";
 
 interface LogRow {
@@ -74,20 +75,12 @@ export default function AdminLogsPage() {
   const totalPages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex items-start gap-2">
-        <Link href="/admin" aria-label="Back to admin" className="mt-1.5 rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <Button variant="ghost" size="icon" className="h-9 w-9" tabIndex={-1}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="flex items-center gap-2 text-4xl leading-tight">
-            <ScrollText className="h-7 w-7 text-primary" aria-hidden="true" /> Activity log
-          </h1>
-          <p className="text-muted-foreground">{total} recorded events</p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Activity log"
+        description={`${total} recorded events`}
+        back={{ href: "/admin", label: "Admin" }}
+      />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex-1">
@@ -147,6 +140,6 @@ export default function AdminLogsPage() {
           </Button>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -228,15 +228,15 @@ export default function BookDetailPage() {
               {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />}
               {book.isPublished ? "Published" : "Publish"}
             </Button>
-            <Button variant="outline" className="h-10" onClick={shareBook} disabled={sharing}>
+            <Button variant="outline" onClick={shareBook} disabled={sharing}>
               {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
               Share
             </Button>
-            <Link href={`/recipes/new?bookId=${book.id}`} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+            <Link href={`/recipes/new?bookId=${book.id}`} className={cn(buttonVariants({ variant: "outline" }))}>
               <Plus className="h-4 w-4" />
               New recipe
             </Link>
-            <Button className="h-10" onClick={() => { setAddOpen(true); setSearch(""); setAddedIds(new Set()); }}>
+            <Button onClick={() => { setAddOpen(true); setSearch(""); setAddedIds(new Set()); }}>
               <Plus className="h-4 w-4" />
               Add recipes
             </Button>
@@ -256,7 +256,7 @@ export default function BookDetailPage() {
             href={`/blog/${book.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: "outline" }), "h-10 self-start sm:self-auto")}
+            className={cn(buttonVariants({ variant: "outline" }), "self-start sm:self-auto")}
           >
             <ExternalLink className="h-4 w-4" />
             View blog
@@ -268,7 +268,7 @@ export default function BookDetailPage() {
       {shareUrl && (
         <div className="flex items-center gap-2 rounded-2xl border bg-card px-5 py-3">
           <span className="flex-1 truncate text-sm text-muted-foreground">{shareUrl}</span>
-          <Button variant="outline" className="h-10" onClick={copyShareUrl}>
+          <Button variant="outline" onClick={copyShareUrl}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? "Copied" : "Copy"}
           </Button>
@@ -330,7 +330,7 @@ export default function BookDetailPage() {
               onKeyDown={(e) => e.key === "Enter" && addCollaborator()}
               className="sm:max-w-xs"
             />
-            <Button className="h-10 self-start" onClick={addCollaborator} disabled={collabBusy || !collabEmail.trim()}>
+            <Button className="self-start" onClick={addCollaborator} disabled={collabBusy || !collabEmail.trim()}>
               {collabBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               Add
             </Button>
@@ -342,7 +342,7 @@ export default function BookDetailPage() {
 
       {/* Recipe list */}
       {book.entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border-[1.5px] border-dashed border-input px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-input px-6 py-12 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
             <BookOpen className="h-6 w-6" />
           </div>
@@ -392,7 +392,7 @@ export default function BookDetailPage() {
                         )}
                       </div>
                     </Link>
-                    <Button variant="ghost" size="icon" className="size-10 shrink-0 text-destructive hover:text-destructive" aria-label={`Remove ${recipe.name} from book`} onClick={() => removeRecipe(recipe.id)}>
+                    <Button variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" aria-label={`Remove ${recipe.name} from book`} onClick={() => removeRecipe(recipe.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

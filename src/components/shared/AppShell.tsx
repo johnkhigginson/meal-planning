@@ -35,7 +35,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isBlog = pathname === "/blog" || pathname.startsWith("/blog/");
   // Legal and contact pages bring their own public chrome, like the blog.
   const isPublicPage = publicPages.includes(pathname);
-  const isStandalone = isBlog || isPublicPage;
+  // Invite and share pages draw their own logo header.
+  const isInviteOrShare = pathname.startsWith("/invite/") || pathname.startsWith("/share/");
+  const isStandalone = isBlog || isPublicPage || isInviteOrShare;
 
   // On app pages, fetch the nav chunks while the session is still loading
   // instead of after it.
@@ -48,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [wantsNav]);
 
   // Don't show loading spinner on public pages
-  if (status === "loading" && !onAuthPage && !isLandingPage && !isStandalone) {
+  if (status === "loading" && !onAuthPage && !isLandingPage && !isStandalone && pathname !== "/help") {
     return <PageLoader />;
   }
 
@@ -74,9 +76,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="app-nav sm:hidden">
         <MobileNav />
       </div>
-      <main className="min-w-0 flex-1 overflow-auto p-4 pb-28 sm:pb-4 lg:p-6 lg:pb-6">
+      <main className="min-w-0 flex-1 overflow-auto px-4 pt-6 pb-28 sm:px-6 sm:pb-10 lg:px-10 lg:pt-10">
         <ImpersonationBanner />
-        <EmailVerificationBanner />
+        {(pathname === "/" || pathname === "/settings") && <EmailVerificationBanner />}
         {children}
       </main>
     </>

@@ -176,7 +176,7 @@ export async function Dashboard({ userId, householdId, name }: DashboardProps) {
 
       {/* This week */}
       {shows("/meal-plan") && (
-        <section aria-labelledby="week-heading" className="rounded-3xl border bg-card p-5 sm:p-6">
+        <section aria-labelledby="week-heading" className="rounded-2xl border bg-card p-5 sm:p-6">
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 id="week-heading" className="font-heading text-2xl">
               This week
@@ -196,7 +196,7 @@ export async function Dashboard({ userId, householdId, name }: DashboardProps) {
                       day.meals.length > 0 ? "bg-muted" : "border-[1.5px] border-dashed border-input"
                     )}
                   >
-                    <span className="text-xs font-extrabold text-muted-foreground uppercase">{day.label}</span>
+                    <span className="text-sm font-semibold text-muted-foreground capitalize">{day.label}</span>
                     {day.meals.length > 0 ? (
                       <>
                         <span className="text-[13px] leading-snug font-semibold">{day.meals[0]}</span>

@@ -96,7 +96,7 @@ export default function WhatCanIMakePage() {
       {loading ? (
         <p className="text-muted-foreground" role="status">Analyzing your pantry...</p>
       ) : ranked.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-input px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input px-6 py-12 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
             <Lightbulb className="h-6 w-6" />
           </div>

@@ -57,9 +57,9 @@ export function FollowButton({ bookId, slug }: { bookId: number; slug: string })
       title={loggedIn ? (following ? "Unfollow this blog" : "Follow for new-recipe emails") : "Sign in to follow"}
     >
       {busy ? (
-        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
       ) : (
-        <Heart className={`mr-1.5 h-3.5 w-3.5 ${following ? "fill-current" : ""}`} />
+        <Heart className={`h-3.5 w-3.5 ${following ? "fill-current" : ""}`} />
       )}
       {loggedIn ? (following ? "Following" : "Follow") : "Sign in to follow"}
     </Button>

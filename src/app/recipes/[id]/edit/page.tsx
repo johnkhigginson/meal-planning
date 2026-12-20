@@ -57,7 +57,7 @@ export default function EditRecipePage() {
 
   if (!recipe) {
     return (
-      <div className="mx-auto max-w-3xl rounded-3xl border bg-card px-6 py-14 text-center">
+      <div className="mx-auto max-w-3xl rounded-2xl border bg-card px-6 py-14 text-center">
         <p className="font-heading text-xl">Recipe not found</p>
       </div>
     );

@@ -76,7 +76,7 @@ export default function BrowseLibraryPage() {
       <SearchInput value={search} onChange={setSearch} placeholder="Search library..." />
 
       {recipes.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border bg-card px-6 py-14 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-14 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
             <BookOpen className="h-6 w-6" />
           </div>

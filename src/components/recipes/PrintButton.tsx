@@ -16,7 +16,7 @@ export function PrintButton({ label = "Print" }: { label?: string }) {
         window.print();
       }}
     >
-      <Printer className="mr-1.5 h-4 w-4" />
+      <Printer className="h-4 w-4" />
       {label}
     </Button>
   );

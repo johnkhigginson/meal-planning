@@ -44,7 +44,7 @@ export function AddMissingToGroceryButton({ recipeId, servings }: { recipeId: nu
   return (
     <div className="space-y-1.5 print:hidden">
       <Button type="button" variant="outline" size="sm" onClick={add} disabled={adding}>
-        {adding ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ShoppingCart className="mr-1 h-4 w-4" />}
+        {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
         Add missing to grocery list
       </Button>
       <p role="status" className="text-sm">

@@ -29,7 +29,7 @@ export function ShareRecipeButton({ recipeId }: { recipeId: number }) {
   if (shareUrl) {
     return (
       <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(shareUrl); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>
-        {copied ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
+        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         {copied ? "Copied!" : "Copy link"}
       </Button>
     );
@@ -37,7 +37,7 @@ export function ShareRecipeButton({ recipeId }: { recipeId: number }) {
 
   return (
     <Button variant="outline" size="sm" onClick={share} disabled={sharing}>
-      {sharing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Share2 className="mr-1 h-4 w-4" />}
+      {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
       Share
     </Button>
   );

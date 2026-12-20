@@ -784,9 +784,9 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                     disabled={scraping || !form.sourceUrl}
                   >
                     {scraping ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <Globe className="mr-2 h-4 w-4" />
+                      <Globe className="h-4 w-4" />
                     )}
                     {scraping ? "Importing..." : "Import"}
                   </Button>
@@ -821,7 +821,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                       onClick={addPastedIngredients}
                       disabled={!pastedIngredients.trim()}
                     >
-                      <Plus className="mr-2 h-4 w-4" />
+                      <Plus className="h-4 w-4" />
                       Add ingredients
                     </Button>
                   </div>
@@ -834,14 +834,14 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                       disabled={parsingPhoto}
                     >
                       {parsingPhoto ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Upload className="mr-2 h-4 w-4" />
+                        <Upload className="h-4 w-4" />
                       )}
                       {parsingPhoto ? "Reading photo..." : "Import a screenshot or photo"}
                     </Button>
                     <Button type="button" variant="outline" size="sm" onClick={tryAnotherUrl}>
-                      <Globe className="mr-2 h-4 w-4" />
+                      <Globe className="h-4 w-4" />
                       Try another URL
                     </Button>
                   </div>
@@ -893,9 +893,9 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                   disabled={parsingPhoto}
                 >
                   {parsingPhoto ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Upload className="mr-2 h-4 w-4" />
+                    <Upload className="h-4 w-4" />
                   )}
                   {parsingPhoto ? "Parsing..." : "Upload photo"}
                 </Button>
@@ -905,7 +905,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                   onClick={() => cameraInputRef.current?.click()}
                   disabled={parsingPhoto}
                 >
-                  <Camera className="mr-2 h-4 w-4" />
+                  <Camera className="h-4 w-4" />
                   Take photo
                 </Button>
               </div>
@@ -1005,9 +1005,9 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                   disabled={uploadingPhoto}
                 >
                   {uploadingPhoto ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Upload className="mr-2 h-4 w-4" />
+                    <Upload className="h-4 w-4" />
                   )}
                   {uploadingPhoto ? "Uploading…" : form.imageUrl ? "Change photo" : "Upload photo"}
                 </Button>
@@ -1147,7 +1147,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
           <CardTitle className="text-xl">Ingredients</CardTitle>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={addSection}>
-              <Plus className="mr-1 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               Add section
             </Button>
             <Button
@@ -1158,7 +1158,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                 addIngredient(form.ingredients[form.ingredients.length - 1]?.section ?? "")
               }
             >
-              <Plus className="mr-1 h-4 w-4" />
+              <Plus className="h-4 w-4" />
               Add ingredient
             </Button>
           </div>
@@ -1196,7 +1196,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
                     size="sm"
                     onClick={() => addIngredient(group.section)}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" />
+                    <Plus className="h-3.5 w-3.5" />
                     Add to this section
                   </Button>
                 )}
@@ -1291,7 +1291,7 @@ export function RecipeForm({ initialData, recipeId, bookId }: RecipeFormProps) {
       {saveError && <p className="text-sm text-destructive">{saveError}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" size="lg" disabled={saving}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           {recipeId ? "Update recipe" : "Create recipe"}
         </Button>
         <Button

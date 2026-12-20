@@ -13,7 +13,7 @@ export default function Loading() {
         <div className="h-9 w-24 self-center rounded-full bg-muted" />
         <div className="h-9 w-24 self-center rounded-full bg-muted" />
       </div>
-      <div className="h-72 w-full rounded-3xl bg-muted" />
+      <div className="h-72 w-full rounded-2xl bg-muted" />
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="h-40 rounded-2xl bg-muted" />
         <div className="h-40 rounded-2xl bg-muted" />

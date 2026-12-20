@@ -125,7 +125,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
           <ShareRecipeButton recipeId={recipe.id} />
           <Link href={`/recipes/${recipe.id}/edit`}>
             <Button variant="outline" size="sm">
-              <Pencil className="mr-1 h-4 w-4" />
+              <Pencil className="h-4 w-4" />
               Edit
             </Button>
           </Link>
@@ -181,7 +181,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
           sizes="(min-width: 64rem) 64rem, 100vw"
           preload
           unoptimized={!canOptimizeImage(recipe.imageUrl)}
-          className="h-auto max-h-[28rem] w-full rounded-[1.75rem] object-cover"
+          className="h-auto max-h-[28rem] w-full rounded-2xl object-cover"
         />
       )}
 

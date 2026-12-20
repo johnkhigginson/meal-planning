@@ -320,8 +320,8 @@ export default function MealPlanPage() {
 
       {/* Calendar Grid */}
       {loading ? (
-        <div className="flex items-center justify-center rounded-3xl border bg-card py-20 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <div className="flex items-center justify-center rounded-2xl border bg-card py-20 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
           Loading...
         </div>
       ) : (
@@ -344,7 +344,7 @@ export default function MealPlanPage() {
 
           {/* Desktop grid, from 1024px. Below that the side rail leaves too
               little width for seven columns, so tablets get the day cards. */}
-          <div className="hidden overflow-x-auto rounded-3xl border bg-card p-5 lg:block">
+          <div className="hidden overflow-x-auto rounded-2xl border bg-card p-5 lg:block">
             <div className="grid min-w-[52rem] gap-2" style={{ gridTemplateColumns: `80px repeat(7, minmax(0, 1fr))` }}>
               <div />
               {weekDates.map((date, i) => (
@@ -353,13 +353,13 @@ export default function MealPlanPage() {
                   aria-current={isToday(date) ? "date" : undefined}
                   className={`rounded-2xl px-3 py-2 text-center ${isToday(date) ? "bg-brand text-brand-foreground" : ""}`}
                 >
-                  <div className={`text-xs font-extrabold tracking-[0.08em] uppercase ${isToday(date) ? "" : "text-muted-foreground"}`}>{DAY_LABELS[i]}</div>
+                  <div className={`text-sm font-semibold ${isToday(date) ? "" : "text-muted-foreground"}`}>{DAY_LABELS[i]}</div>
                   <div className="font-heading text-xl leading-tight tabular-nums">{date.getDate()}</div>
                 </div>
               ))}
               {activeSlots.map((slot) => (
                 <>
-                  <div key={`label-${slot}`} className="flex items-start pt-3 text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">
+                  <div key={`label-${slot}`} className="flex items-start pt-3 text-sm font-semibold text-muted-foreground">
                     {SLOT_LABELS[slot]}
                   </div>
                   {weekDates.map((date, dayIdx) => {
@@ -465,7 +465,7 @@ export default function MealPlanPage() {
                 className={`overflow-hidden rounded-2xl border bg-card ${isToday(date) ? "border-brand" : ""}`}
               >
                 <div className={`flex items-center justify-between px-4 py-2.5 ${isToday(date) ? "bg-brand text-brand-foreground" : "border-b bg-muted"}`}>
-                  <span className="text-sm font-extrabold tracking-[0.08em] uppercase">{DAY_LABELS[i]}</span>
+                  <span className="text-sm font-semibold">{DAY_LABELS[i]}</span>
                   <span className={`text-sm font-bold ${isToday(date) ? "" : "text-muted-foreground"}`}>
                     {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </span>
@@ -475,7 +475,7 @@ export default function MealPlanPage() {
                     const entries = getEntries(date, slot);
                     return (
                       <div key={slot}>
-                        <div className="mb-1.5 text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">
+                        <div className="mb-1.5 text-sm font-semibold text-muted-foreground">
                           {SLOT_LABELS[slot]}
                         </div>
                         {entries.length > 0 ? (
@@ -624,7 +624,7 @@ export default function MealPlanPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setPickerOpen(false)}>Cancel</Button>
             <Button onClick={addEntry} disabled={!canAdd || saving}>
-              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Add to plan
             </Button>
           </DialogFooter>
@@ -653,7 +653,7 @@ export default function MealPlanPage() {
                         className="h-auto min-h-11 flex-col gap-0 rounded-2xl px-0 py-1.5"
                         onClick={() => setMoving({ ...moving, date: dateStr })}
                       >
-                        <span className="text-[10px] font-extrabold uppercase">{DAY_LABELS[i]}</span>
+                        <span className="text-xs font-semibold">{DAY_LABELS[i]}</span>
                         <span>{date.getDate()}</span>
                       </Button>
                     );

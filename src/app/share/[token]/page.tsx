@@ -142,7 +142,7 @@ export default function SharePage() {
               {groupBySection(data.recipe.ingredients).map((group, g) => (
                 <div key={g} className="mb-4 last:mb-0">
                   {group.name && (
-                    <p className="mb-1.5 text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">{group.name}</p>
+                    <p className="mb-1.5 text-sm font-semibold text-muted-foreground">{group.name}</p>
                   )}
                   <ul className="divide-y">
                     {group.items.map((i, idx) => {

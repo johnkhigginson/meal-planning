@@ -61,21 +61,19 @@ export function EmailVerificationBanner() {
   return (
     <div
       role="status"
-      className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-brand-soft px-4 py-2.5 text-sm print:hidden"
+      className="mb-6 flex items-center gap-3 rounded-xl border bg-card px-4 py-2.5 text-sm print:hidden"
     >
-      <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
-        <MailCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        <span>{message || "Please confirm your email so you can reset your password if you ever need to."}</span>
+      <MailCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        {message || "Confirm your email so you can reset your password later."}
       </span>
-      <span className="flex items-center gap-1">
-        <Button size="sm" variant="outline" onClick={resend} disabled={sending}>
-          {sending && <Loader2 className="h-3 w-3 animate-spin" />}
-          Resend email
-        </Button>
-        <Button size="icon-sm" variant="ghost" onClick={dismiss} aria-label="Dismiss email reminder">
-          <X className="h-4 w-4" />
-        </Button>
-      </span>
+      <Button size="sm" variant="link" onClick={resend} disabled={sending}>
+        {sending && <Loader2 className="animate-spin" />}
+        Resend
+      </Button>
+      <Button size="icon-sm" variant="ghost" onClick={dismiss} aria-label="Dismiss email reminder">
+        <X />
+      </Button>
     </div>
   );
 }

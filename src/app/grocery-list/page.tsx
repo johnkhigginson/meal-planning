@@ -444,16 +444,16 @@ function GroceryListContent() {
   const planActions = (
     <div className="flex flex-wrap gap-2 print:hidden">
       {canGenerate ? (
-        <Button className="h-10" onClick={generateFromPlan} disabled={busy !== null}>
+        <Button onClick={generateFromPlan} disabled={busy !== null}>
           {busy === "generate" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           Generate from {planLabel}
         </Button>
       ) : (
-        <Link href="/meal-plan" className={cn(buttonVariants(), "h-10")}>
+        <Link href="/meal-plan" className={cn(buttonVariants())}>
           Plan this week
         </Link>
       )}
-      <Button variant="outline" className="h-10" onClick={startNewList} disabled={busy !== null}>
+      <Button variant="outline" onClick={startNewList} disabled={busy !== null}>
         {busy === "new" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
         Start a new list
       </Button>
@@ -469,7 +469,7 @@ function GroceryListContent() {
             That grocery list isn&apos;t available. It may have been deleted.
           </p>
         )}
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-input px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input px-6 py-12 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
             <ShoppingCart className="h-6 w-6" />
           </div>
@@ -540,7 +540,7 @@ function GroceryListContent() {
           </div>
         </div>
         <div className="flex shrink-0 gap-2 print:hidden">
-          <Button variant="outline" className="h-10" onClick={findBestPrices} disabled={loadingShopping || needToBuy.length === 0}>
+          <Button variant="outline" onClick={findBestPrices} disabled={loadingShopping || needToBuy.length === 0}>
             {loadingShopping ? <Loader2 className="h-4 w-4 animate-spin" /> : <DollarSign className="h-4 w-4 text-primary" />}
             Find best prices
           </Button>
@@ -594,7 +594,7 @@ function GroceryListContent() {
             maxLength={200}
             className="h-10"
           />
-          <Button type="submit" className="h-10" disabled={addingItem || !newItem.trim()}>
+          <Button type="submit" disabled={addingItem || !newItem.trim()}>
             {addingItem ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Add
           </Button>

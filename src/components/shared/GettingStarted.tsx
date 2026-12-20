@@ -57,7 +57,7 @@ export function GettingStarted({ userId, steps }: { userId: number; steps: Getti
   }
 
   return (
-    <section aria-labelledby="getting-started-heading" className="rounded-3xl border bg-card p-5 sm:p-6">
+    <section aria-labelledby="getting-started-heading" className="rounded-2xl border bg-card p-5 sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 id="getting-started-heading" className="font-heading text-2xl">

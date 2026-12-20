@@ -295,12 +295,12 @@ export default function SettingsPage() {
               )}
               <input ref={avatarRef} type="file" accept="image/*" className="hidden" onChange={uploadAvatar} />
               <Button type="button" variant="outline" size="sm" onClick={() => avatarRef.current?.click()} disabled={avatarUploading}>
-                {avatarUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                {avatarUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                 {avatarUrl ? "Change photo" : "Upload photo"}
               </Button>
               {avatarUrl && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => { setAvatarUrl(null); setSaved(false); }}>
-                  <X className="mr-1 h-3.5 w-3.5" /> Remove
+                  <X className="h-3.5 w-3.5" /> Remove
                 </Button>
               )}
             </div>
@@ -383,7 +383,7 @@ export default function SettingsPage() {
             </div>
           )}
           <div className="space-y-2">
-            <Label className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">Members</Label>
+            <Label className="text-sm font-semibold text-muted-foreground">Members</Label>
             {settings.household.members.map((member) => (
               <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background/60 p-3">
                 <div>
@@ -400,7 +400,7 @@ export default function SettingsPage() {
           {/* Pending invites */}
           {invites.filter((i) => i.status === "PENDING").length > 0 && (
             <div className="space-y-2">
-              <Label className="text-xs font-extrabold tracking-[0.08em] text-muted-foreground uppercase">Pending invites</Label>
+              <Label className="text-sm font-semibold text-muted-foreground">Pending invites</Label>
               {invites
                 .filter((i) => i.status === "PENDING")
                 .map((invite) => (
@@ -436,8 +436,8 @@ export default function SettingsPage() {
                   onChange={(e) => { setInviteEmail(e.target.value); setInviteError(""); setInviteSuccess(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleInvite()}
                 />
-                <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()} className="h-10">
-                  {inviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()}>
+                  {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
                   Invite
                 </Button>
               </div>
@@ -451,7 +451,7 @@ export default function SettingsPage() {
       {/* Save button */}
       <div className="flex flex-wrap items-center gap-3">
         <Button size="lg" onClick={handleSave} disabled={saving || enabledSlots.length === 0}>
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save settings
         </Button>
         {saved && <span role="status" className="text-sm font-semibold text-leaf-ink">Settings saved</span>}
@@ -525,7 +525,7 @@ export default function SettingsPage() {
             {passwordError && <p role="alert" className="text-sm text-destructive">{passwordError}</p>}
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" variant="outline" disabled={changingPassword}>
-                {changingPassword && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {changingPassword && <Loader2 className="h-4 w-4 animate-spin" />}
                 {hasPassword ? "Change password" : "Set a password"}
               </Button>
               {passwordSuccess && <span role="status" className="text-sm font-semibold text-leaf-ink">{passwordSuccess}</span>}
@@ -591,7 +591,7 @@ export default function SettingsPage() {
               variant="destructive"
               disabled={deleting || deleteConfirm !== "DELETE" || !(hasPassword ? deletePassword : deleteEmail)}
             >
-              {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               Delete my account
             </Button>
           </form>

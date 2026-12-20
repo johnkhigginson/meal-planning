@@ -172,7 +172,7 @@ export function CookMode({ recipeName, steps }: { recipeName: string; steps: Coo
         ) : (
           <div className="mx-auto flex min-h-full max-w-4xl flex-col justify-center gap-4 p-6 sm:p-10">
             {step.section && (
-              <p className="text-sm font-extrabold tracking-[0.08em] text-muted-foreground uppercase">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {step.section}
               </p>
             )}
@@ -220,7 +220,7 @@ export function CookMode({ recipeName, steps }: { recipeName: string; steps: Coo
           setOpen(true);
         }}
       >
-        <ChefHat className="mr-1.5 h-4 w-4" />
+        <ChefHat className="h-4 w-4" />
         Cook mode
       </Button>
       {open && createPortal(overlay, document.body)}

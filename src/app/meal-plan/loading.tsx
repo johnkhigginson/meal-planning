@@ -12,7 +12,7 @@ export default function Loading() {
         <div className="h-10 w-40 rounded-full bg-muted" />
         <div className="h-10 w-80 max-w-full rounded-full bg-muted" />
       </div>
-      <div className="hidden rounded-3xl border bg-card p-5 lg:block">
+      <div className="hidden rounded-2xl border bg-card p-5 lg:block">
         <div className="grid grid-cols-[80px_repeat(7,minmax(0,1fr))] gap-2">
           <div />
           {Array.from({ length: 7 }, (_, i) => (

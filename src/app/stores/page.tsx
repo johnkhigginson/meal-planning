@@ -138,7 +138,7 @@ export default function StoresPage() {
                   >
                     <Star className={`h-4 w-4 ${store.isFavorite ? "fill-primary text-primary" : "text-muted-foreground"}`} />
                   </button>
-                  <Button variant="ghost" size="icon" className="size-10 text-destructive hover:text-destructive" aria-label={`Delete ${store.name}`} onClick={() => deleteStore(store.id)}>
+                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Delete ${store.name}`} onClick={() => deleteStore(store.id)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                   <Link href={`/stores/${store.id}`} aria-label={`Open ${store.name}`} className="flex size-10 items-center justify-center rounded-full">

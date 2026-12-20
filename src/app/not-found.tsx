@@ -1,14 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { PublicShell } from "@/components/shared/PublicShell";
-
-// Same pill buttons as the landing page.
-const pill =
-  "inline-flex min-h-12 items-center justify-center rounded-full px-6 font-bold transition-[transform,background-color,box-shadow] duration-200 ease-out hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring";
-const pillSolid =
-  "bg-brand font-extrabold text-brand-foreground hover:bg-brand/85 hover:shadow-[0_6px_18px_-8px_rgb(122_92_0/0.55)]";
-const pillOutline = "border-[1.5px] border-foreground hover:bg-muted";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -29,10 +22,10 @@ export default function NotFound() {
           one of these.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/" className={cn(pill, pillSolid)}>
+          <Link href="/" className={buttonVariants({ size: "lg" })}>
             Go home
           </Link>
-          <Link href="/blog" className={cn(pill, pillOutline)}>
+          <Link href="/blog" className={buttonVariants({ variant: "outline", size: "lg" })}>
             Browse recipes
           </Link>
         </div>

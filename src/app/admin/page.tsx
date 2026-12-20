@@ -1,5 +1,7 @@
 "use client";
 
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
@@ -123,13 +125,11 @@ export default function AdminDashboard() {
   if (isAdmin && loading) return <PageLoader />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-4xl leading-tight">Admin</h1>
-        <p className="text-muted-foreground">
-          {isAdmin ? "Manage users, roles, and content library" : "Manage content library"}
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Admin"
+        description={isAdmin ? "Manage users, roles, and content library" : "Manage content library"}
+      />
 
       <div className={`grid gap-3 ${isAdmin ? "sm:grid-cols-3" : ""}`}>
         {isAdmin && (
@@ -207,7 +207,7 @@ export default function AdminDashboard() {
       </div>
 
       {isAdmin && <div>
-        <h2 className="mb-3 text-xs font-extrabold tracking-[0.08em] uppercase text-muted-foreground">Users</h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Users</h2>
         <div className="space-y-2">
           {users.map((user) => (
             <div
@@ -269,9 +269,9 @@ export default function AdminDashboard() {
                     title={`Log in as ${user.name}`}
                   >
                     {impersonatingId === user.id ? (
-                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <LogIn className="mr-1.5 h-3.5 w-3.5" />
+                      <LogIn className="h-3.5 w-3.5" />
                     )}
                     Log in as
                   </Button>
@@ -287,7 +287,7 @@ export default function AdminDashboard() {
                   }
                 >
                   <Sparkles
-                    className={`mr-1.5 h-3.5 w-3.5 ${user.aiEnabled ? "text-primary" : "text-muted-foreground"}`}
+                    className={`h-3.5 w-3.5 ${user.aiEnabled ? "text-primary" : "text-muted-foreground"}`}
                   />
                   AI {user.aiEnabled ? "on" : "off"}
                 </Button>
@@ -311,6 +311,6 @@ export default function AdminDashboard() {
           ))}
         </div>
       </div>}
-    </div>
+    </PageContainer>
   );
 }

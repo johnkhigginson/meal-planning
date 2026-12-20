@@ -135,12 +135,12 @@ export function BlogHeaderEditor({ bookId, canEdit, name, tagline, description, 
             )}
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={uploadCover} />
             <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
-              {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {cover ? "Change" : "Upload"}
             </Button>
             {cover && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setCover(null)}>
-                <X className="mr-1 h-3.5 w-3.5" /> Remove
+                <X className="h-3.5 w-3.5" /> Remove
               </Button>
             )}
           </div>
@@ -148,7 +148,7 @@ export function BlogHeaderEditor({ bookId, canEdit, name, tagline, description, 
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button onClick={save} disabled={saving || uploading}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Save header
           </Button>
           <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
@@ -179,7 +179,7 @@ export function BlogHeaderEditor({ bookId, canEdit, name, tagline, description, 
               className="absolute right-4 top-4 bg-card/90 text-foreground backdrop-blur hover:bg-card"
               onClick={() => setEditing(true)}
             >
-              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit header
+              <Pencil className="h-3.5 w-3.5" /> Edit header
             </Button>
           )}
         </div>
@@ -197,7 +197,7 @@ export function BlogHeaderEditor({ bookId, canEdit, name, tagline, description, 
       {canEdit && (
         <div className="mb-3 flex justify-end">
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit header
+            <Pencil className="h-3.5 w-3.5" /> Edit header
           </Button>
         </div>
       )}

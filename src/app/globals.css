@@ -219,3 +219,12 @@
 .font-display {
   font-family: var(--font-geist-serif), Georgia, "Times New Roman", serif;
 }
+
+@utility card-lift {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--input);
+    box-shadow: 0 14px 30px -18px rgb(60 45 10 / 0.45);
+  }
+}

@@ -30,13 +30,13 @@ export function TonightCard() {
   }, []);
 
   return (
-    <section aria-labelledby="tonight-heading" className="rounded-3xl border bg-card p-5 sm:p-6">
+    <section aria-labelledby="tonight-heading" className="rounded-2xl border bg-card p-5 sm:p-6">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2 id="tonight-heading" className="font-heading text-2xl">
           Tonight
         </h2>
         {meal && meal.mealSlot !== "DINNER" && (
-          <span className="text-xs font-extrabold text-muted-foreground uppercase">{meal.mealSlot.toLowerCase()}</span>
+          <span className="text-sm font-semibold text-muted-foreground capitalize">{meal.mealSlot.toLowerCase()}</span>
         )}
       </div>
       {meal === undefined ? (

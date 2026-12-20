@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LemonLogo } from "@/components/shared/LemonLogo";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { InviteAcceptButton } from "@/components/blog/InviteAcceptButton";
 
 export const dynamic = "force-dynamic";
@@ -12,15 +13,7 @@ interface PageProps {
   params: Promise<{ token: string }>;
 }
 
-// Pill links. buttonVariants lives in a client module, so it can't be called
-// from this server component.
-const pill =
-  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-bold transition-[transform,background-color,box-shadow] duration-200 ease-out hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const pillSolid =
-  "bg-brand font-extrabold text-brand-foreground hover:bg-brand/85 hover:shadow-[0_6px_18px_-8px_rgb(122_92_0/0.55)]";
-const pillOutline = "border border-border bg-card hover:bg-muted";
-
-const titleClass = "text-3xl leading-tight font-medium tracking-[-0.015em]";
+const titleClass = "text-4xl leading-tight";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -35,7 +28,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </Link>
       </header>
       <div className="flex flex-1 flex-col items-center px-4 pt-6 pb-20 sm:pt-12">
-        <Card className="w-full max-w-md gap-5 rounded-3xl py-7 sm:py-8">
+        <Card className="w-full max-w-md gap-5 rounded-2xl py-7 sm:py-8">
           {children}
         </Card>
       </div>
@@ -83,7 +76,7 @@ export default async function InvitePage({ params }: PageProps) {
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           <p className="text-muted-foreground">You&apos;ve already accepted the invitation to “{book.name}”.</p>
-          <Link href={`/books/${book.id}`} className={cn(pill, pillSolid)}>
+          <Link href={`/books/${book.id}`} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
             Open the cookbook
           </Link>
         </CardContent>
@@ -108,7 +101,7 @@ export default async function InvitePage({ params }: PageProps) {
         {user && user.householdId === book.householdId ? (
           <>
             <p className="text-muted-foreground">This is your own cookbook — there&apos;s nothing to accept.</p>
-            <Link href={`/books/${book.id}`} className={cn(pill, pillSolid)}>
+            <Link href={`/books/${book.id}`} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
               Open the cookbook
             </Link>
           </>
@@ -123,13 +116,13 @@ export default async function InvitePage({ params }: PageProps) {
           <div className="flex flex-col gap-2">
             <Link
               href={`/register?callbackUrl=${encodeURIComponent(acceptPath)}&email=${encodeURIComponent(invite.email)}`}
-              className={cn(pill, pillSolid)}
+              className={cn(buttonVariants({ size: "lg" }), "w-full")}
             >
               Create your account &amp; accept
             </Link>
             <Link
               href={`/login?callbackUrl=${encodeURIComponent(acceptPath)}`}
-              className={cn(pill, pillOutline)}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}
             >
               I already have an account
             </Link>

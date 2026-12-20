@@ -869,7 +869,7 @@ export default function PantryPage() {
             {/* Non-ingredients */}
             {receiptItems.filter((i) => !i.isIngredient).length > 0 && (
               <div className="space-y-1.5">
-                <div className="mt-3 text-xs font-extrabold tracking-[0.08em] uppercase text-muted-foreground">
+                <div className="mt-3 text-sm font-semibold text-muted-foreground">
                   Skipped (not ingredients)
                 </div>
                 {receiptItems.map((item, index) => {
