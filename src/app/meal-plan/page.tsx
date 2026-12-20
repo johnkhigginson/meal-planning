@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Fragment, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,17 @@ import { Label } from "@/components/ui/label";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { toast } from "sonner";
 import { SLOT_LABELS, addMealToPlan, formatDate, getMonday, parseDate } from "@/lib/meal-plan";
-import { ChevronLeft, ChevronRight, Plus, X, ShoppingCart, Loader2, Move, CalendarDays } from "lucide-react";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, X, ShoppingCart, Loader2, Move } from "lucide-react";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const ALL_MEAL_SLOTS = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"] as const;
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -84,7 +93,12 @@ export default function MealPlanPage() {
     getMonday(parseDate(searchParams.get("week") ?? "") ?? new Date())
   );
   const [plan, setPlan] = useState<MealPlan | null>(null);
+  // First load shows a spinner; later loads (week change, edits) keep the old
+  // plan on screen, dimmed.
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  // Phone day strip: null follows today (or Monday when today isn't in view).
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
   const [generating, setGenerating] = useState(false);
   const [enabledSlots, setEnabledSlots] = useState<string[]>([...ALL_MEAL_SLOTS]);
 
@@ -112,10 +126,8 @@ export default function MealPlanPage() {
     return d;
   });
 
-  // The empty-week button starts with today's dinner, or the first day shown
-  // when this isn't the current week, using a meal slot that's switched on.
-  const firstPlanDay = weekDates.find(isToday) ?? weekDates[0];
-  const firstPlanSlot: string = enabledSlots.includes("DINNER") ? "DINNER" : (enabledSlots[0] ?? "DINNER");
+  const todayIdx = weekDates.findIndex(isToday);
+  const dayIdx = selectedDayIdx ?? (todayIdx >= 0 ? todayIdx : 0);
 
   const activeSlots = ALL_MEAL_SLOTS.filter((s) => enabledSlots.includes(s));
 
@@ -139,18 +151,20 @@ export default function MealPlanPage() {
       .then((data: MealPlan | null) => {
         if (data) setPlan(data);
         setLoading(false);
+        setRefreshing(false);
       });
   }, [currentMonday]);
 
   useEffect(() => { fetchPlan(); }, [fetchPlan]);
 
   function loadPlan() {
-    setLoading(true);
+    setRefreshing(true);
     fetchPlan();
   }
 
   function goToWeek(monday: Date) {
-    setLoading(true);
+    setRefreshing(true);
+    setSelectedDayIdx(null);
     setCurrentMonday(monday);
   }
 
@@ -254,98 +268,79 @@ export default function MealPlanPage() {
     return plan.entries.filter((e) => e.date.split("T")[0] === dateStr && e.mealSlot === slot);
   }
 
+  function toggleSlot(slot: string) {
+    const updated = enabledSlots.includes(slot) ? enabledSlots.filter((x) => x !== slot) : [...enabledSlots, slot];
+    if (updated.length === 0) return;
+    setEnabledSlots(updated);
+    fetch("/api/user/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabledMealSlots: updated.join(",") }) });
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-4xl leading-tight">Meal plan</h1>
-          <p className="text-muted-foreground">
-            {currentMonday.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
-            {" - "}
-            {weekDates[6].toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-          </p>
-        </div>
-        {/* Only recipe-backed meals produce groceries, so a plan of free-text
-            meals alone has nothing to generate. */}
-        <Button
-          variant="outline"
-          size="lg"
-          className="self-start sm:self-auto"
-          onClick={generateGroceryList}
-          disabled={generating || !plan?.entries.some((e) => e.recipeId)}
-        >
-          {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
-          Grocery list
-        </Button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Meal plan"
+        description={`${currentMonday.toLocaleDateString("en-US", { month: "long", day: "numeric" })} - ${weekDates[6].toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`}
+        actions={
+          // Only recipe-backed meals produce groceries, so a plan of free-text
+          // meals alone has nothing to generate.
+          <Button
+            size="lg"
+            onClick={generateGroceryList}
+            disabled={generating || !plan?.entries.some((e) => e.recipeId)}
+          >
+            {generating ? <Loader2 className="animate-spin" /> : <ShoppingCart />}
+            Make grocery list
+          </Button>
+        }
+      />
 
       {/* Controls */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="icon" className="size-10" aria-label="Previous week" onClick={() => shiftWeek(-7)}>
-            <ChevronLeft className="h-4 w-4" />
+          <Button variant="outline" size="icon-lg" aria-label="Previous week" onClick={() => shiftWeek(-7)}>
+            <ChevronLeft />
           </Button>
-          <Button variant="ghost" className="h-10 font-bold" onClick={() => goToWeek(getMonday(new Date()))}>Today</Button>
-          <Button variant="outline" size="icon" className="size-10" aria-label="Next week" onClick={() => shiftWeek(7)}>
-            <ChevronRight className="h-4 w-4" />
+          <Button variant="ghost" size="lg" onClick={() => goToWeek(getMonday(new Date()))}>This week</Button>
+          <Button variant="outline" size="icon-lg" aria-label="Next week" onClick={() => shiftWeek(7)}>
+            <ChevronRight />
           </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Meals to show">
-          {ALL_MEAL_SLOTS.map((slot) => {
-            const on = enabledSlots.includes(slot);
-            return (
-              <button
+        <DropdownMenu>
+          <DropdownMenuTrigger className={buttonVariants({ variant: "outline", size: "lg" })}>
+            Meals: {enabledSlots.length}
+            <ChevronDown />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            {ALL_MEAL_SLOTS.map((slot) => (
+              <DropdownMenuCheckboxItem
                 key={slot}
-                type="button"
-                aria-pressed={on}
-                className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-bold transition-colors duration-200 ease-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                  on
-                    ? "bg-brand text-brand-foreground hover:bg-brand/85"
-                    : "border-[1.5px] border-input text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-                onClick={() => {
-                  const updated = enabledSlots.includes(slot) ? enabledSlots.filter((s) => s !== slot) : [...enabledSlots, slot];
-                  if (updated.length === 0) return;
-                  setEnabledSlots(updated);
-                  fetch("/api/user/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabledMealSlots: updated.join(",") }) });
-                }}
+                checked={enabledSlots.includes(slot)}
+                onCheckedChange={() => toggleSlot(slot)}
+                className="py-2"
               >
                 {SLOT_LABELS[slot]}
-              </button>
-            );
-          })}
-        </div>
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Calendar Grid */}
       {loading ? (
-        <div className="flex items-center justify-center rounded-2xl border bg-card py-20 text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-2xl border bg-card py-20 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           Loading...
         </div>
       ) : (
-        <>
-          {/* Empty week: say what the page is for and offer the first step.
-              The grid stays below so any slot can still be picked. */}
+        <div aria-busy={refreshing} className={cn("space-y-4 transition-opacity", refreshing && "opacity-60")}>
           {plan && plan.entries.length === 0 && (
-            <EmptyState
-              icon={CalendarDays}
-              title="Nothing planned this week"
-              description="Pick what to cook each day. Meals with a recipe go straight into your grocery list."
-              className="py-8"
-            >
-              <Button size="lg" onClick={() => openPicker(formatDate(firstPlanDay), firstPlanSlot)}>
-                <Plus className="h-4 w-4" strokeWidth={2.5} />
-                Plan {SLOT_LABELS[firstPlanSlot].toLowerCase()} for {firstPlanDay.toLocaleDateString("en-US", { weekday: "long" })}
-              </Button>
-            </EmptyState>
+            <p className="text-sm text-muted-foreground">Tap any day to add a meal.</p>
           )}
 
           {/* Desktop grid, from 1024px. Below that the side rail leaves too
               little width for seven columns, so tablets get the day cards. */}
-          <div className="hidden overflow-x-auto rounded-2xl border bg-card p-5 lg:block">
-            <div className="grid min-w-[52rem] gap-2" style={{ gridTemplateColumns: `80px repeat(7, minmax(0, 1fr))` }}>
+          <div className="hidden rounded-2xl border bg-card p-5 lg:block">
+            <div className="grid gap-2" style={{ gridTemplateColumns: `auto repeat(7, minmax(0, 1fr))` }}>
               <div />
               {weekDates.map((date, i) => (
                 <div
@@ -358,8 +353,8 @@ export default function MealPlanPage() {
                 </div>
               ))}
               {activeSlots.map((slot) => (
-                <>
-                  <div key={`label-${slot}`} className="flex items-start pt-3 text-sm font-semibold text-muted-foreground">
+                <Fragment key={slot}>
+                  <div className="flex items-start pt-3 text-sm font-semibold text-muted-foreground">
                     {SLOT_LABELS[slot]}
                   </div>
                   {weekDates.map((date, dayIdx) => {
@@ -407,14 +402,14 @@ export default function MealPlanPage() {
                               setDraggingId(null);
                               setDropTarget(null);
                             }}
-                            className={`flex cursor-grab items-start justify-between gap-1 rounded-xl px-2 py-1.5 text-[13px] leading-snug font-semibold transition-colors duration-200 ease-out active:cursor-grabbing ${
+                            className={`flex cursor-grab items-start justify-between gap-1 rounded-xl px-2 py-1.5 text-sm leading-snug font-semibold transition-colors duration-200 ease-out active:cursor-grabbing ${
                               entry.recipe
                                 ? "border border-border bg-card hover:border-input"
                                 : "border border-dashed border-input bg-transparent hover:bg-card"
                             } ${draggingId === entry.id ? "opacity-40" : ""}`}
                             title={entry.recipe ? "Drag to move" : "Added by name, not included in the grocery list. Drag to move."}
                           >
-                            <EntryName entry={entry} />
+                            <span className="line-clamp-2 min-w-0"><EntryName entry={entry} /></span>
                             {/* Shown on hover, and always on touch screens (a
                                 tablet gets this grid but can't hover or
                                 reliably drag). */}
@@ -422,16 +417,16 @@ export default function MealPlanPage() {
                               <button
                                 onClick={() => setMoving({ entry, date: dateStr, mealSlot: slot })}
                                 aria-label={`Move ${entryLabel(entry)}`}
-                                className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+                                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
                               >
-                                <Move className="h-3 w-3" />
+                                <Move className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 onClick={() => removeEntry(entry.id)}
                                 aria-label={`Remove ${entryLabel(entry)}`}
-                                className="rounded-full p-0.5 text-muted-foreground hover:text-destructive"
+                                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:text-destructive"
                               >
-                                <X className="h-3 w-3" />
+                                <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </div>
@@ -451,85 +446,90 @@ export default function MealPlanPage() {
                       </div>
                     );
                   })}
-                </>
+                </Fragment>
               ))}
             </div>
           </div>
 
-          {/* Mobile: stacked day cards */}
-          <div className="space-y-3 lg:hidden">
-            {weekDates.map((date, i) => (
-              <div
-                key={i}
-                aria-current={isToday(date) ? "date" : undefined}
-                className={`overflow-hidden rounded-2xl border bg-card ${isToday(date) ? "border-brand" : ""}`}
-              >
-                <div className={`flex items-center justify-between px-4 py-2.5 ${isToday(date) ? "bg-brand text-brand-foreground" : "border-b bg-muted"}`}>
-                  <span className="text-sm font-semibold">{DAY_LABELS[i]}</span>
-                  <span className={`text-sm font-bold ${isToday(date) ? "" : "text-muted-foreground"}`}>
-                    {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                  </span>
-                </div>
-                <div className="space-y-3 p-3">
-                  {activeSlots.map((slot) => {
-                    const entries = getEntries(date, slot);
-                    return (
-                      <div key={slot}>
-                        <div className="mb-1.5 text-sm font-semibold text-muted-foreground">
-                          {SLOT_LABELS[slot]}
-                        </div>
-                        {entries.length > 0 ? (
-                          <div className="space-y-1.5 rounded-2xl bg-muted p-1.5">
-                            {entries.map((entry) => (
-                              <div
-                                key={entry.id}
-                                className={`flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold ${
-                                  entry.recipe
-                                    ? "border border-border bg-card"
-                                    : "border border-dashed border-input"
-                                }`}
-                              >
-                                <EntryName entry={entry} />
-                                <div className="flex shrink-0 items-center">
-                                  <button
-                                    onClick={() =>
-                                      setMoving({ entry, date: entry.date.split("T")[0], mealSlot: entry.mealSlot })
-                                    }
-                                    aria-label={`Move ${entryLabel(entry)}`}
-                                    className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 ease-out hover:bg-muted hover:text-foreground"
-                                  >
-                                    <Move className="h-4 w-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => removeEntry(entry.id)}
-                                    aria-label={`Remove ${entryLabel(entry)}`}
-                                    className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 ease-out hover:bg-muted hover:text-destructive"
-                                  >
-                                    <X className="h-4 w-4" />
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openPicker(formatDate(date), slot)}
-                            aria-label={`Add ${SLOT_LABELS[slot].toLowerCase()} on ${DAY_LABELS[i]} ${date.getDate()}`}
-                            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-input text-sm font-bold text-muted-foreground transition-colors duration-200 ease-out hover:bg-muted hover:text-foreground"
+          {/* Mobile: a day strip, with the chosen day's meals below. */}
+          <div className="space-y-4 lg:hidden">
+            <div className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Day of the week">
+              {weekDates.map((date, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={dayIdx === i}
+                  aria-current={isToday(date) ? "date" : undefined}
+                  onClick={() => setSelectedDayIdx(i)}
+                  className={cn(
+                    "flex h-14 min-w-12 flex-1 flex-col items-center justify-center rounded-xl border text-sm transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    dayIdx === i ? "bg-brand-soft ring-1 ring-brand" : "bg-card hover:bg-muted"
+                  )}
+                >
+                  <span className="text-xs font-semibold text-muted-foreground">{DAY_LABELS[i].charAt(0)}</span>
+                  <span className="font-semibold tabular-nums">{date.getDate()}</span>
+                </button>
+              ))}
+            </div>
+            <h2 className="font-heading text-xl">
+              {weekDates[dayIdx].toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+            </h2>
+            <div className="space-y-3">
+              {activeSlots.map((slot) => {
+                const date = weekDates[dayIdx];
+                const entries = getEntries(date, slot);
+                return (
+                  <div key={slot} className="space-y-1.5 rounded-2xl border bg-card p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-muted-foreground">{SLOT_LABELS[slot]}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openPicker(formatDate(date), slot)}
+                        aria-label={`Add ${SLOT_LABELS[slot].toLowerCase()} on ${DAY_LABELS[dayIdx]} ${date.getDate()}`}
+                      >
+                        <Plus />
+                        Add
+                      </Button>
+                    </div>
+                    {entries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className={`flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold ${
+                          entry.recipe ? "border border-border bg-card" : "border border-dashed border-input"
+                        }`}
+                      >
+                        <EntryName entry={entry} />
+                        <div className="flex shrink-0 items-center">
+                          <Button
+                            variant="ghost"
+                            size="icon-lg"
+                            onClick={() =>
+                              setMoving({ entry, date: entry.date.split("T")[0], mealSlot: entry.mealSlot })
+                            }
+                            aria-label={`Move ${entryLabel(entry)}`}
+                            className="text-muted-foreground"
                           >
-                            <Plus className="h-3.5 w-3.5" />
-                            Add
-                          </button>
-                        )}
+                            <Move />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-lg"
+                            onClick={() => removeEntry(entry.id)}
+                            aria-label={`Remove ${entryLabel(entry)}`}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <X />
+                          </Button>
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* Recipe Picker */}
@@ -545,28 +545,6 @@ export default function MealPlanPage() {
             )}
           </DialogHeader>
           <div className="space-y-4">
-            {/* Choose a saved recipe, or just jot down a meal name. */}
-            <div className="flex gap-1.5" role="group" aria-label="Meal type">
-              <Button
-                type="button"
-                size="sm"
-                aria-pressed={pickerMode === "recipe"}
-                variant={pickerMode === "recipe" ? "default" : "outline"}
-                onClick={() => setPickerMode("recipe")}
-              >
-                Recipe
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                aria-pressed={pickerMode === "custom"}
-                variant={pickerMode === "custom" ? "default" : "outline"}
-                onClick={() => setPickerMode("custom")}
-              >
-                Just a name
-              </Button>
-            </div>
-
             {pickerMode === "recipe" ? (
               <>
                 {/* The server does the searching, so cmdk's own filter is off.
@@ -595,6 +573,9 @@ export default function MealPlanPage() {
                     ))}
                   </CommandList>
                 </Command>
+                <Button type="button" variant="link" className="h-auto p-0" onClick={() => setPickerMode("custom")}>
+                  Or just type a meal name
+                </Button>
                 {selectedRecipe && (
                   <div className="space-y-2">
                     <Label htmlFor="servings">Servings</Label>
@@ -614,15 +595,17 @@ export default function MealPlanPage() {
                   onChange={(e) => setCustomName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && canAdd) { e.preventDefault(); addEntry(); } }}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Note: meals added by name aren&apos;t tied to a recipe, so they won&apos;t add
-                  anything to your grocery list or pantry.
+                <p className="text-sm text-muted-foreground">
+                  Meals added by name don&apos;t add anything to your grocery list.
                 </p>
+                <Button type="button" variant="link" className="h-auto p-0" onClick={() => setPickerMode("recipe")}>
+                  Pick a recipe instead
+                </Button>
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPickerOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setPickerOpen(false)}>Cancel</Button>
             <Button onClick={addEntry} disabled={!canAdd || saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Add to plan
@@ -641,7 +624,7 @@ export default function MealPlanPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Day</Label>
-                <div className="grid grid-cols-7 gap-1">
+                <div className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
                   {weekDates.map((date, i) => {
                     const dateStr = formatDate(date);
                     return (
@@ -649,8 +632,9 @@ export default function MealPlanPage() {
                         key={dateStr}
                         type="button"
                         size="sm"
-                        variant={moving.date === dateStr ? "default" : "outline"}
-                        className="h-auto min-h-11 flex-col gap-0 rounded-2xl px-0 py-1.5"
+                        variant="outline"
+                        aria-pressed={moving.date === dateStr}
+                        className={cn("h-auto min-h-11 min-w-14 flex-col gap-0 rounded-2xl px-0 py-1.5", moving.date === dateStr && "bg-brand-soft ring-1 ring-brand hover:bg-brand-soft")}
                         onClick={() => setMoving({ ...moving, date: dateStr })}
                       >
                         <span className="text-xs font-semibold">{DAY_LABELS[i]}</span>
@@ -668,7 +652,9 @@ export default function MealPlanPage() {
                       key={slot}
                       type="button"
                       size="sm"
-                      variant={moving.mealSlot === slot ? "default" : "outline"}
+                      variant="outline"
+                      aria-pressed={moving.mealSlot === slot}
+                      className={moving.mealSlot === slot ? "bg-brand-soft ring-1 ring-brand hover:bg-brand-soft" : ""}
                       onClick={() => setMoving({ ...moving, mealSlot: slot })}
                     >
                       {SLOT_LABELS[slot]}
@@ -679,11 +665,16 @@ export default function MealPlanPage() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setMoving(null)}>Cancel</Button>
-            <Button onClick={confirmMove}>Move</Button>
+            <Button variant="ghost" onClick={() => setMoving(null)}>Cancel</Button>
+            <Button
+              onClick={confirmMove}
+              disabled={!moving || (moving.entry.date.split("T")[0] === moving.date && moving.entry.mealSlot === moving.mealSlot)}
+            >
+              Move
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }

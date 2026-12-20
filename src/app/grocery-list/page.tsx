@@ -4,10 +4,19 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PageLoader } from "@/components/shared/PageLoader";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { MoreMenu } from "@/components/shared/MoreMenu";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -18,12 +27,13 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { AlertTriangle, Check, DollarSign, Loader2, MapPin, Plus, RefreshCw, ShoppingCart, Store, Tag, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, DollarSign, Loader2, Plus, RefreshCw, ShoppingCart, Store, Tag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { INGREDIENT_CATEGORIES } from "@/lib/constants";
@@ -196,6 +206,9 @@ function GroceryListContent() {
   const [busy, setBusy] = useState<"generate" | "new" | null>(null);
   const [newItem, setNewItem] = useState("");
   const [addingItem, setAddingItem] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  // Per-row aisle buttons only show while editing aisles.
+  const [editAisles, setEditAisles] = useState(false);
   // Price results carry their list id, so a slow response for one list never
   // shows up under another.
   const [shoppingFor, setShoppingFor] = useState<{ listId: number; result: ShoppingResult } | null>(null);
@@ -280,8 +293,9 @@ function GroceryListContent() {
   const planLabel = currentPlan?.upcoming ? "next week's plan" : "this week's plan";
 
   async function deleteList() {
-    if (!current || !confirm(`Delete “${current.name}”?`)) return;
+    if (!current) return;
     const res = await fetch(`/api/grocery-lists/${current.id}`, { method: "DELETE" });
+    setDeleteOpen(false);
     if (!res.ok) return;
     setOverview((prev) => prev && {
       ...prev,
@@ -439,73 +453,69 @@ function GroceryListContent() {
     </Select>
   );
 
-  // The two ways forward from an old or empty screen.
+  // The ways forward from an old or empty screen. Only the empty screen
+  // offers a blank list; an open list has "Start a new list" in its menu.
   const canGenerate = !!currentPlan?.id && currentPlan.recipeMeals > 0;
-  const planActions = (
+  const planActions = (withNewList: boolean) => (
     <div className="flex flex-wrap gap-2 print:hidden">
       {canGenerate ? (
         <Button onClick={generateFromPlan} disabled={busy !== null}>
-          {busy === "generate" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          Generate from {planLabel}
+          {busy === "generate" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          Update from meal plan
         </Button>
       ) : (
         <Link href="/meal-plan" className={cn(buttonVariants())}>
           Plan this week
         </Link>
       )}
-      <Button variant="outline" onClick={startNewList} disabled={busy !== null}>
-        {busy === "new" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-        Start a new list
-      </Button>
+      {withNewList && (
+        <Button variant="outline" onClick={startNewList} disabled={busy !== null}>
+          {busy === "new" ? <Loader2 className="animate-spin" /> : <Plus />}
+          Start a new list
+        </Button>
+      )}
     </div>
   );
 
   if (!current) {
+    const emptyDescription = currentPlan
+      ? canGenerate
+        ? `${weekRangeLabel(currentPlan.weekStartDate)}: ${currentPlan.recipeMeals} meal${currentPlan.recipeMeals !== 1 ? "s" : ""} with recipes planned. Make a list of what to buy for them, or start a blank list.`
+        : `${weekRangeLabel(currentPlan.weekStartDate)}: no meals with recipes planned yet. Add some to your meal plan, or start a blank list.`
+      : "Couldn't load your grocery lists. Please refresh the page.";
     return (
-      <div className="mx-auto max-w-2xl space-y-8">
-        <h1 className="text-4xl leading-tight">Grocery list</h1>
+      <PageContainer width="narrow">
+        <PageHeader title="Grocery list" />
         {listId && (
           <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
             That grocery list isn&apos;t available. It may have been deleted.
           </p>
         )}
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input px-6 py-12 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-primary">
-            <ShoppingCart className="h-6 w-6" />
-          </div>
-          {/* First visit: say what the page is for. */}
-          {lists?.length === 0 && (
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Your grocery list adds up what you need for the meals you plan and shows what is
-              already in your pantry. You can also keep a list by hand.
-            </p>
-          )}
-          {currentPlan ? (
+        <EmptyState
+          icon={ShoppingCart}
+          title={currentPlan ? (currentPlan.upcoming ? "Next week's plan" : "This week's plan") : "No list yet"}
+          description={
             <>
-              <p className="font-heading text-xl">
-                {currentPlan.upcoming ? "Next week's plan" : "This week's plan"}
-              </p>
-              <p className="text-sm font-bold">{weekRangeLabel(currentPlan.weekStartDate)}</p>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                {canGenerate
-                  ? `${currentPlan.recipeMeals} meal${currentPlan.recipeMeals !== 1 ? "s" : ""} with recipes planned. Make a list of what to buy for them, or start a blank list.`
-                  : "No meals with recipes planned yet. Add some to your meal plan, or start a blank list."}
-              </p>
-              <div className="mt-1">{planActions}</div>
+              {/* First visit: say what the page is for. */}
+              {lists?.length === 0 && (
+                <span className="mb-2 block">
+                  Your grocery list adds up what you need for the meals you plan and shows what is
+                  already in your pantry. You can also keep a list by hand.
+                </span>
+              )}
+              {emptyDescription}
             </>
-          ) : (
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Couldn&apos;t load your grocery lists. Please refresh the page.
-            </p>
-          )}
-        </div>
+          }
+        >
+          {currentPlan && planActions(true)}
+        </EmptyState>
         {listPicker && (
           <div className="space-y-2">
-            <h2 className="text-sm font-bold">Older lists</h2>
+            <h2 className="text-sm font-semibold">Older lists</h2>
             {listPicker}
           </div>
         )}
-      </div>
+      </PageContainer>
     );
   }
 
@@ -521,51 +531,61 @@ function GroceryListContent() {
   const alreadyHave = list.items.filter((i) => !toBuy(i));
   const sections = view === "recipe" ? groupByRecipe(list, needToBuy) : groupByAisle(needToBuy);
 
+  const checkedCount = needToBuy.filter((i) => i.checked).length;
+  const summary = [
+    listSource(list),
+    `${checkedCount} of ${needToBuy.length} checked`,
+    alreadyHave.length > 0 ? `${alreadyHave.length} already in pantry` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-4xl leading-tight">Grocery list</h1>
-          {listPicker || <p className="text-muted-foreground">{list.name}</p>}
-          <p className="text-sm text-muted-foreground">{listSource(list)}</p>
-          <div className="mt-3 flex flex-wrap gap-2 text-sm">
-            <Badge variant="outline" className="h-6 px-2.5 font-bold tabular-nums">
-              {needToBuy.filter((i) => i.checked).length}/{needToBuy.length} checked
-            </Badge>
-            {alreadyHave.length > 0 && (
-              <Badge variant="pantry" className="h-6 px-2.5 tabular-nums">
-                {alreadyHave.length} already in pantry
-              </Badge>
-            )}
+    <PageContainer width="narrow">
+      <PageHeader
+        title="Grocery list"
+        description={
+          <div className="space-y-2">
+            {listPicker || <p>{list.name}</p>}
+            <p className="text-sm tabular-nums">{summary}</p>
           </div>
-        </div>
-        <div className="flex shrink-0 gap-2 print:hidden">
-          <Button variant="outline" onClick={findBestPrices} disabled={loadingShopping || needToBuy.length === 0}>
-            {loadingShopping ? <Loader2 className="h-4 w-4 animate-spin" /> : <DollarSign className="h-4 w-4 text-primary" />}
-            Find best prices
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-10"
-            onClick={startNewList}
-            disabled={busy !== null}
-            aria-label="Start a new list"
-            title="Start a new list"
-          >
-            {busy === "new" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            onClick={deleteList}
-            aria-label="Delete this grocery list"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+        }
+        actions={
+          <div className="flex items-center gap-2 print:hidden">
+            <Button variant="outline" size="lg" onClick={findBestPrices} disabled={loadingShopping || needToBuy.length === 0}>
+              {loadingShopping ? <Loader2 className="animate-spin" /> : <DollarSign className="text-primary" />}
+              Find best prices
+            </Button>
+            <MoreMenu>
+              <DropdownMenuItem onClick={startNewList} disabled={busy !== null}>
+                {busy === "new" ? <Loader2 className="animate-spin" /> : <Plus />}
+                Start a new list
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
+                <Trash2 />
+                Delete this list
+              </DropdownMenuItem>
+            </MoreMenu>
+          </div>
+        }
+      />
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete this list?</DialogTitle>
+            <DialogDescription>“{list.name}” will be deleted. This can&apos;t be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={deleteList}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {outOfDate && currentPlan && (
         <div role="status" className="space-y-3 rounded-2xl bg-brand-soft px-4 py-3.5 print:hidden">
@@ -579,23 +599,23 @@ function GroceryListContent() {
               {!canGenerate && ` Nothing with a recipe is planned for ${weekRangeLabel(currentPlan.weekStartDate)} yet.`}
             </span>
           </p>
-          {planActions}
+          {planActions(false)}
         </div>
       )}
 
       {/* Lists not tied to a plan take items typed in by hand */}
       {list.mealPlanId === null && (
-        <form onSubmit={addItem} className="flex gap-2 print:hidden">
+        <form onSubmit={addItem} className="flex flex-col gap-2 sm:flex-row print:hidden">
           <Input
             value={newItem}
             onChange={(e) => setNewItem(e.target.value)}
             placeholder="Add an item, like 2 lb chicken"
             aria-label="Add an item"
             maxLength={200}
-            className="h-10"
+            className="flex-1"
           />
-          <Button type="submit" disabled={addingItem || !newItem.trim()}>
-            {addingItem ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          <Button type="submit" className="w-full sm:w-auto" disabled={addingItem || !newItem.trim()}>
+            {addingItem ? <Loader2 className="animate-spin" /> : <Plus />}
             Add
           </Button>
         </form>
@@ -611,173 +631,166 @@ function GroceryListContent() {
 
       {/* Smart shopping results */}
       {shopping && (
-        <Card className="border-leaf/30 bg-leaf-soft/50">
-          <CardHeader>
-            <div className="flex items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Store className="h-5 w-5 text-leaf-ink" />
-                Smart shopping list
-              </CardTitle>
-              <Badge variant="pantry" className="h-7 px-3 font-heading text-base tabular-nums">
-                ~${shopping.totalEstimate.toFixed(2)}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">
+        <details className="group rounded-2xl border bg-card px-4 py-3 text-sm" open>
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+            <Store className="h-4 w-4 shrink-0 text-leaf-ink" aria-hidden="true" />
+            Best prices · ~${shopping.totalEstimate.toFixed(2)}
+            <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="mt-3 space-y-4">
+            <p className="text-muted-foreground">
               Comparing prices across {shopping.storeCount} favorite store{shopping.storeCount !== 1 ? "s" : ""}
             </p>
-          </CardHeader>
-          <CardContent className="space-y-4">
             {Object.entries(shopping.byStore).map(([storeName, storeItems]) => (
-              <div key={storeName}>
-                <div className="mb-2 flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-bold">{storeName}</span>
-                  <Badge variant="outline" className="bg-card">
-                    {storeItems.length} item{storeItems.length !== 1 ? "s" : ""}
-                  </Badge>
-                </div>
-                <div className="space-y-1.5 pl-6">
-                  {storeItems.map((item) => (
-                    <div key={item.ingredientId} className="flex items-center justify-between gap-3 text-sm">
-                      <span>
-                        <span className="font-bold">{item.amount}</span> {item.ingredientName}
+              <div key={storeName} className="space-y-1.5">
+                <p className="font-semibold">
+                  {storeName}{" "}
+                  <span className="font-normal text-muted-foreground">
+                    · {storeItems.length} item{storeItems.length !== 1 ? "s" : ""}
+                  </span>
+                </p>
+                {storeItems.map((item) => (
+                  <div key={item.ingredientId} className="flex items-center justify-between gap-3">
+                    <span>
+                      <span className="font-semibold">{item.amount}</span> {item.ingredientName}
+                    </span>
+                    {item.bestStore ? (
+                      <span className="shrink-0 font-semibold text-leaf-ink tabular-nums">
+                        ${item.bestStore.price.toFixed(2)}
                       </span>
-                      {item.bestStore ? (
-                        <span className="shrink-0 text-sm font-bold text-leaf-ink tabular-nums">
-                          ${item.bestStore.price.toFixed(2)}
-                        </span>
-                      ) : (
-                        <span className="shrink-0 text-xs text-muted-foreground">no price</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                    ) : (
+                      <span className="shrink-0 text-muted-foreground">no price</span>
+                    )}
+                  </div>
+                ))}
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </details>
       )}
 
       {/* Sort by store aisle or by the recipe each item is for */}
       {needToBuy.length > 0 && (
-        <div role="group" aria-label="Sort list" className="flex gap-1.5 print:hidden">
-          <Button
-            type="button"
-            className="h-10"
-            variant={view === "aisle" ? "default" : "outline"}
-            aria-pressed={view === "aisle"}
-            onClick={() => changeView("aisle")}
-          >
-            By aisle
-          </Button>
-          <Button
-            type="button"
-            className="h-10"
-            variant={view === "recipe" ? "default" : "outline"}
-            aria-pressed={view === "recipe"}
-            onClick={() => changeView("recipe")}
-          >
-            By recipe
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <div role="group" aria-label="Sort list" className="flex gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              className={view === "aisle" ? "bg-brand-soft ring-1 ring-brand hover:bg-brand-soft" : ""}
+              aria-pressed={view === "aisle"}
+              onClick={() => changeView("aisle")}
+            >
+              By aisle
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className={view === "recipe" ? "bg-brand-soft ring-1 ring-brand hover:bg-brand-soft" : ""}
+              aria-pressed={view === "recipe"}
+              onClick={() => changeView("recipe")}
+            >
+              By recipe
+            </Button>
+          </div>
+          {view === "aisle" && (
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={editAisles}
+              className={editAisles ? "bg-brand-soft" : ""}
+              onClick={() => setEditAisles((v) => !v)}
+            >
+              <Tag />
+              Edit aisles
+            </Button>
+          )}
         </div>
       )}
 
       {/* Items to buy */}
       {sections.map((section) => (
-        <Card key={section.key} className="gap-2">
-          <CardHeader>
-            <CardTitle className="text-xl">{section.title}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul>
+        <section key={section.key} className="space-y-3">
+          <h2 className="font-heading text-xl">{section.title}</h2>
+          <ul className="divide-y rounded-2xl border bg-card px-4">
             {section.rows.map(({ item, note }) => {
               const shown = formatIngredient(item.needed, item.unit.abbreviation, item.ingredient.name);
               return (
-              <li
-                key={item.id}
-                className="flex items-center gap-2 border-b border-border/70 last:border-b-0"
-              >
-                <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3 py-2">
-                  <Checkbox
-                    checked={item.checked}
-                    onCheckedChange={(checked) => toggleItem(item.id, checked === true)}
-                    className="size-6 rounded-md border-2 border-muted-foreground/60 data-checked:border-leaf data-checked:bg-leaf data-checked:text-white dark:data-checked:bg-leaf dark:data-checked:text-brand-foreground [&_svg]:size-4!"
-                  />
-                  <span
-                    className={
-                      item.checked
-                        ? "text-muted-foreground line-through decoration-muted-foreground/70 transition-colors duration-200 ease-out"
-                        : "transition-colors duration-200 ease-out"
-                    }
-                  >
-                    <span className="font-extrabold">{shown.amount}</span> {shown.name}
-                    {item.inInventory > 0 && (
-                      <span className="ml-1.5 text-xs text-muted-foreground">
-                        (have {formatAmount(item.inInventory, item.unit.abbreviation)})
-                      </span>
-                    )}
-                    {note && <span className="ml-1.5 text-xs text-muted-foreground">{note}</span>}
-                  </span>
-                </label>
-                {view === "aisle" && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      aria-label={`Change aisle for ${shown.name}`}
-                      title="Change aisle"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 ease-out outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted aria-expanded:text-foreground print:hidden"
+                <li key={item.id} className="flex items-center gap-2">
+                  <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3 py-2">
+                    <Checkbox
+                      checked={item.checked}
+                      onCheckedChange={(checked) => toggleItem(item.id, checked === true)}
+                      className="size-6 rounded-md border-2 border-muted-foreground/60 data-checked:border-leaf data-checked:bg-leaf data-checked:text-white dark:data-checked:bg-leaf dark:data-checked:text-brand-foreground [&_svg]:size-4!"
+                    />
+                    <span
+                      className={
+                        item.checked
+                          ? "text-muted-foreground line-through decoration-muted-foreground/70 transition-colors duration-200 ease-out"
+                          : "transition-colors duration-200 ease-out"
+                      }
                     >
-                      <Tag className="h-4 w-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuRadioGroup
-                        value={item.ingredient.category ?? "Other"}
-                        onValueChange={(v) => changeAisle(item.ingredientId, String(v))}
+                      <span className="font-bold">{shown.amount}</span> {shown.name}
+                      {(item.inInventory > 0 || note) && (
+                        <span className="block text-sm font-normal text-muted-foreground">
+                          {item.inInventory > 0 && `have ${formatAmount(item.inInventory, item.unit.abbreviation)}`}
+                          {item.inInventory > 0 && note && " · "}
+                          {note}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                  {view === "aisle" && editAisles && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        aria-label={`Change aisle for ${shown.name}`}
+                        title="Change aisle"
+                        className={cn(
+                          buttonVariants({ variant: "ghost", size: "icon-lg" }),
+                          "shrink-0 text-muted-foreground print:hidden"
+                        )}
                       >
-                        {INGREDIENT_CATEGORIES.map((category) => (
-                          <DropdownMenuRadioItem key={category} value={category} closeOnClick>
-                            {category}
-                          </DropdownMenuRadioItem>
-                        ))}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </li>
+                        <Tag />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuRadioGroup
+                          value={item.ingredient.category ?? "Other"}
+                          onValueChange={(v) => changeAisle(item.ingredientId, String(v))}
+                        >
+                          {INGREDIENT_CATEGORIES.map((category) => (
+                            <DropdownMenuRadioItem key={category} value={category} closeOnClick>
+                              {category}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </li>
               );
             })}
-            </ul>
-          </CardContent>
-        </Card>
+          </ul>
+        </section>
       ))}
 
       {/* Already have section */}
       {alreadyHave.length > 0 && (
-        <>
-          <Separator />
-          <Card className="gap-2 bg-muted/60">
-            <CardHeader>
-              <CardTitle className="text-xl">Already in pantry</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-1.5">
-                {alreadyHave.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-2.5 text-sm text-muted-foreground"
-                  >
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-leaf-soft text-leaf-ink">
-                      <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
-                    </span>
-                    <span className="line-through decoration-muted-foreground/70">
-                      {formatIngredientLine(item.quantity, item.unit.abbreviation, item.ingredient.name)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </>
+        <details className="group rounded-2xl border bg-card px-4 py-3 text-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+            Already in your pantry ({alreadyHave.length})
+            <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <ul className="mt-3 space-y-1.5">
+            {alreadyHave.map((item) => (
+              <li key={item.id} className="flex items-center gap-2.5 text-muted-foreground">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-leaf-soft text-leaf-ink">
+                  <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
+                </span>
+                <span>{formatIngredientLine(item.quantity, item.unit.abbreviation, item.ingredient.name)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
-    </div>
+    </PageContainer>
   );
 }
