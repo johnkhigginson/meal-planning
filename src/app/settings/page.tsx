@@ -111,6 +111,50 @@ export default function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  // Google Drive link (recipe import). Null until loaded or when Drive import isn't set up.
+  const [drive, setDrive] = useState<{ connected: boolean; email: string | null } | null>(null);
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveMessage, setDriveMessage] = useState("");
+
+  useEffect(() => {
+    // Back from the Google consent screen: /settings?drive=connected|cancelled|error.
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("drive");
+    if (result) {
+      url.searchParams.delete("drive");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      setDriveMessage(
+        result === "connected"
+          ? "Google Drive connected."
+          : result === "cancelled"
+            ? "Google Drive was not connected."
+            : "Google Drive could not be connected. Please try again."
+      );
+    }
+    fetch("/api/recipes/import-drive")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.enabled && d.serverLinking) setDrive({ connected: d.driveConnected === true, email: d.driveEmail ?? null });
+      })
+      .catch(() => {});
+  }, []);
+
+  async function disconnectDrive() {
+    setDriveBusy(true);
+    setDriveMessage("");
+    const res = await fetch("/api/recipes/import-drive/connection", { method: "DELETE" }).catch(() => null);
+    if (res?.ok) {
+      try {
+        window.sessionStorage.removeItem("mlk_drive_token");
+      } catch {}
+      setDrive({ connected: false, email: null });
+      setDriveMessage("Google Drive disconnected.");
+    } else {
+      setDriveMessage("Could not disconnect Google Drive. Please try again.");
+    }
+    setDriveBusy(false);
+  }
+
   useEffect(() => {
     fetch("/api/user/settings")
       .then((r) => r.json())
@@ -493,6 +537,38 @@ export default function SettingsPage() {
       {/* Account */}
       <section aria-labelledby="account-heading" className="space-y-4">
         <h2 id="account-heading" className="font-heading text-2xl">Account</h2>
+
+        {drive && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-4">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-base font-semibold">Google Drive</p>
+              <p className="text-sm text-muted-foreground">
+                {drive.connected
+                  ? `Connected${drive.email ? ` as ${drive.email}` : ""}. Importing from Drive won't ask you to sign in to Google.`
+                  : "Not connected. Link it once to import recipes from Google Drive without signing in each time."}
+              </p>
+              {driveMessage && (
+                <p role="status" className="text-sm font-semibold text-leaf-ink">
+                  {driveMessage}
+                </p>
+              )}
+            </div>
+            {drive.connected ? (
+              <Button type="button" variant="outline" disabled={driveBusy} onClick={disconnectDrive}>
+                {driveBusy && <Loader2 className="animate-spin" />}
+                Disconnect
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.location.assign("/api/recipes/import-drive/connect?returnTo=/settings")}
+              >
+                Connect
+              </Button>
+            )}
+          </div>
+        )}
 
         <details className={detailsClass}>
           <summary className={summaryClass}>

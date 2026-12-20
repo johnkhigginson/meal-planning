@@ -4,6 +4,7 @@ import { consumeAiCall, guardAi } from "@/lib/ai";
 import { aiErrorResponse, aiNotConfiguredResponse } from "@/lib/ai-errors";
 import { docSourceFromFile, type DocSource } from "@/lib/doc-text";
 import { DriveFileError, downloadDriveFile, isDriveFileId, readDrivePickerConfig } from "@/lib/google-drive";
+import { getDriveConnection, readDriveLinkConfig } from "@/lib/drive-connection";
 import { extractRecipes, saveExtractedRecipes } from "@/lib/recipe-doc-import";
 
 // Picker settings for the browser. All three are public values (the OAuth
@@ -14,7 +15,18 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   const config = readDrivePickerConfig();
-  return NextResponse.json(config ? { enabled: true, ...config } : { enabled: false });
+  if (!config) return NextResponse.json({ enabled: false });
+  // serverLinking: the stored-link flow is available (else the browser falls back
+  // to Google's sign-in popup). driveConnected/driveEmail describe this user's link.
+  const link = readDriveLinkConfig();
+  const connection = link ? await getDriveConnection(user.userId, link.authSecret) : null;
+  return NextResponse.json({
+    enabled: true,
+    ...config,
+    serverLinking: link !== null,
+    driveConnected: connection !== null,
+    driveEmail: connection?.email ?? null,
+  });
 }
 
 // Import the recipes in one picked Drive file. The browser calls this once per

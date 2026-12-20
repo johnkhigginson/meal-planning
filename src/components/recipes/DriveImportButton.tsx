@@ -6,11 +6,15 @@ import { useSession } from "next-auth/react";
 import { Loader2, HardDriveDownload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-// "From Google Drive": signs in to Google with the drive.file scope, opens the
-// Google Picker (one file or several), then imports each picked file through
-// /api/recipes/import-drive, one request per file. Hidden when the server has
-// no Picker settings. The access token is kept in memory and in sessionStorage
-// (this tab only), so a reload doesn't force another Google sign-in.
+// "From Google Drive": opens the Google Picker (one file or several), then
+// imports each picked file through /api/recipes/import-drive, one request per
+// file. Hidden when the server has no Picker settings.
+//
+// Preferred path: the user links Google Drive once (a server-side OAuth
+// redirect that stores a refresh token). After that, each import asks the
+// server for a fresh access token and opens the Picker with no Google popup.
+// Fallback, only when the server can't store links: Google's sign-in popup.
+// The access token is kept in memory and in sessionStorage (this tab only).
 
 const MIME_TYPES = [
   "application/vnd.google-apps.document",
@@ -22,6 +26,8 @@ const MIME_TYPES = [
 const MAX_FILES = 10;
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const TOKEN_KEY = "mlk_drive_token";
+const CONNECT_URL = "/api/recipes/import-drive/connect?returnTo=/recipes";
+const TOKEN_URL = "/api/recipes/import-drive/token";
 // Marker on the history entry pushed while the Picker is open.
 const HISTORY_MARK = "mlkDrivePicker";
 // If the sign-in popup is abandoned, reset the button this long after focus returns.
@@ -180,6 +186,9 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
   const { data: session } = useSession();
   const email = session?.user?.email ?? undefined;
   const [config, setConfig] = useState<PickerConfig | null>(null);
+  const [serverLinking, setServerLinking] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [driveEmail, setDriveEmail] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -193,6 +202,9 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
   const pickerTeardown = useRef<(() => void) | null>(null);
   // Teardown for the "sign-in popup was abandoned" focus fallback.
   const stopWaiting = useRef<(() => void) | null>(null);
+  // Result of a link attempt we were redirected back from, until it is handled.
+  const returned = useRef<string | null>(null);
+  const autoOpen = useRef<() => void>(() => {});
   const onBusyChangeRef = useRef(onBusyChange);
   useEffect(() => {
     onBusyChangeRef.current = onBusyChange;
@@ -213,6 +225,9 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
       if (cancelled || !data?.enabled) return;
       const cfg: PickerConfig = { clientId: data.clientId, apiKey: data.apiKey, appId: data.appId };
       setConfig(cfg);
+      setServerLinking(data.serverLinking === true);
+      setConnected(data.driveConnected === true);
+      setDriveEmail(typeof data.driveEmail === "string" ? data.driveEmail : null);
       try {
         await Promise.all([loadScript("https://accounts.google.com/gsi/client"), loadScript("https://apis.google.com/js/api.js")]);
         await new Promise<void>((resolve) => window.gapi!.load("picker", resolve));
@@ -230,7 +245,7 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
   // (Re)make the token client when Google's scripts are ready or the signed-in
   // email changes, so the sign-in popup can pre-select the right Google account.
   useEffect(() => {
-    if (!ready || !config || !window.google) return;
+    if (!ready || !config || !window.google || serverLinking) return;
     tokenClient.current = window.google.accounts.oauth2.initTokenClient({
       client_id: config.clientId,
       scope: SCOPE,
@@ -239,7 +254,44 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
       // Closing or blocking the popup lands here, not in callback.
       error_callback: () => onTokenError.current(),
     });
-  }, [ready, config, email]);
+  }, [ready, config, email, serverLinking]);
+
+  // Back from the Google consent screen: /recipes?drive=connected|cancelled|error.
+  // Read it once and clean the URL; "connected" opens the Picker once it's ready.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("drive");
+    if (!result) return;
+    url.searchParams.delete("drive");
+    try {
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {}
+    if (result === "connected") {
+      returned.current = "connected";
+      onStatus("Google Drive connected.");
+    } else if (result === "cancelled") {
+      onStatus("Google Drive was not connected. You can try again any time.");
+    } else if (result === "error") {
+      onStatus("Google Drive could not be connected. Please try again.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (returned.current !== "connected" || !ready || !serverLinking) return;
+    returned.current = null;
+    autoOpen.current();
+  }, [ready, serverLinking]);
+
+  // Leaving for Google's consent screen keeps the button busy; coming back via
+  // the browser's back-forward cache must free it.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted && !pickerRef.current) setWorking(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [setWorking]);
 
   // Closes the Picker and undoes everything opening it set up. Safe to call twice.
   // keepBusy is for a pick: the import that follows still owns the busy state.
@@ -380,18 +432,57 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
     clearStoredToken();
   }
 
-  function start() {
-    const client = tokenClient.current;
-    if (!client) return;
+  // Server-linked path: ask the server for a fresh access token. If Drive isn't
+  // linked (or the link was revoked), go through the consent redirect instead.
+  async function openViaServer(redirectIfUnlinked: boolean) {
     setWorking(true);
+    const res = await fetch(TOKEN_URL, { method: "POST" }).catch(() => null);
+    const data = res?.ok ? await res.json().catch(() => null) : null;
+    if (data?.connected && typeof data.accessToken === "string") {
+      token.current = { value: data.accessToken, expiresAt: Date.now() + (data.expiresIn ?? 3600) * 1000 };
+      writeStoredToken(token.current);
+      setConnected(true);
+      if (typeof data.email === "string") setDriveEmail(data.email);
+      openPicker(data.accessToken);
+      return;
+    }
+    if (data && data.connected === false) {
+      setConnected(false);
+      clearToken();
+      if (redirectIfUnlinked) {
+        window.location.assign(CONNECT_URL); // Stays busy while the page unloads.
+        return;
+      }
+      onStatus("Google Drive is not connected yet. Choose From Google Drive to connect it.");
+    } else if (res?.status === 401) {
+      onStatus("Please sign in again to use Google Drive.");
+    } else {
+      onStatus("Google Drive could not be reached. Please try again.");
+    }
+    setWorking(false);
+  }
+
+  useEffect(() => {
+    autoOpen.current = () => void openViaServer(false);
+  });
+
+  function start() {
     // Memory first, then sessionStorage (survives a reload or tab switch).
     const cached = token.current ?? readStoredToken();
     if (cached && tokenUsable(cached.expiresAt)) {
+      setWorking(true);
       token.current = cached;
       openPicker(cached.value);
       return;
     }
     if (cached) clearToken(); // Expired.
+    if (serverLinking) {
+      void openViaServer(true);
+      return;
+    }
+    const client = tokenClient.current;
+    if (!client) return;
+    setWorking(true);
     onToken.current = (r) => {
       stopWaiting.current?.();
       if (!r.access_token) {
@@ -443,7 +534,7 @@ export function useDriveImport({ onBusyChange, onStatus, onImported }: Omit<Prop
   }
 
   const overlay = isPickerOpen ? createPortal(<PickerCloseBar onClose={() => closePicker()} />, document.body) : null;
-  return { available: config !== null, ready, busy, start, overlay };
+  return { available: config !== null, ready, busy, start, overlay, connected, driveEmail };
 }
 
 // Standalone "From Google Drive" button, used in the empty state. Renders

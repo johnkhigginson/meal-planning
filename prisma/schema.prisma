@@ -41,6 +41,10 @@ model User {
   createdAt        DateTime @default(now())
   lastLogin        DateTime?
   emailVerifiedAt  DateTime? // set when the user follows the verification link; null = unverified (never blocks sign-in)
+  // Linked Google Drive (recipe import). Independent of the sign-in method; any Google account can be linked.
+  googleDriveRefreshToken String?   @db.NVarChar(1000) // AES-256-GCM encrypted, see src/lib/drive-connection.ts
+  googleDriveEmail        String?   @db.NVarChar(320) // the linked Google account, for display
+  googleDriveConnectedAt  DateTime?
 
   household          Household                @relation(fields: [householdId], references: [id], onDelete: Cascade)
   authoredRecipes    Recipe[]                 @relation("RecipeAuthor")
